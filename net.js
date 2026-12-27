@@ -9,7 +9,7 @@ async function roomApi(){if(roomNs)return roomNs;if(!window.claude?.use)return n
 async function netOpen(code,host){
   if(net)netLeave();const mine=++netTry;netSay('جارٍ الاتصال…');
   const api=await roomApi();if(mine!==netTry)return;
-  if(!api)return netSay('لم ينجح الاتصال. افتح رابط اللعبة على claude.ai بحساب مسجّل الدخول.');
+  if(!api)return netSay(window.claude?'لم ينجح الاتصال. افتح رابط اللعبة على claude.ai بحساب مسجّل الدخول.':'اللعب بكود لا يعمل من هذا الرابط. نزّل اللعبة من github.com/hassanhass/kuthban وشغّل play.py، ثم افتحا العنوان الذي يظهر.');
   let r;try{r=await api.join('g'+code)}catch(e){return mine===netTry&&netSay(e?.code==='limit_reached'?'الغرف ممتلئة الآن، حاول بعد قليل.':lan?'تعذّر الاتصال. تأكد أن الجوال على الواي فاي نفسه وأن اللعبة ما زالت تعمل على الجهاز.':'تعذّر فتح الغرفة. تأكد أن اللعبة مشتركة معك وأنك مسجّل الدخول.')}
   if(mine!==netTry)return r.leave();
   net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],n:0,ok:true,dirty:true,gone:0,at:Date.now()};
