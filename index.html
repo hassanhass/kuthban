@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>كثبان</title>
-<meta name="claude:search" content="Kuthban (Dunes) is an Arabic turn-based artillery game. Two teams of desert jerboas in coloured scarves use 55 weapons and tools on destructible terrain in ten settings, from dusk dunes to the moon. Players can name their jerboas. Play against the computer, two players on one device, or on two phones with a room code, by keyboard, mouse or touch. Phones play in landscape. لعبة قتال بالأدوار، مدفعية، يرابيع، بجوالين.">
+<meta name="claude:search" content="Kuthban (Dunes) is an Arabic turn-based artillery game. Two teams of desert jerboas in coloured scarves pack a bag of 8 from 55 weapons and tools and fight on destructible terrain in ten settings, from dusk dunes to the moon. Players can name their jerboas. Play against the computer, two players on one device, or on two phones with a room code, by keyboard, mouse or touch. Phones play in landscape. لعبة قتال بالأدوار، مدفعية، يرابيع، بجوالين.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,7 +14,7 @@
   <div id="title"><h1>كثبان</h1><p>نزال بالأدوار بين فريقين من اليرابيع</p></div>
   <div id="hud" hidden>
     <div class="team" id="ta"><span><bdi>النيلي</bdi><bdi id="ha"></bdi></span><i><b id="ba"></b></i></div>
-    <div id="mid"><div id="clock"></div><div id="wind"><div><u id="wl"></u></div><div><u id="wr"></u></div></div><small>الرياح</small></div>
+    <div id="mid"><div id="clock"></div><div id="wind"><div><u id="wl"></u></div><div><u id="wr"></u></div></div><small id="wn">الرياح</small></div>
     <div class="team" id="tb"><span><bdi>القرمزي</bdi><bdi id="hb"></bdi></span><i><b id="bb"></b></i></div>
   </div>
   <div id="say" role="status" aria-live="polite"></div>
@@ -32,6 +32,7 @@
     <fieldset><legend>الخصم</legend><div class="seg" data-k="mode"><button data-v="cpu">الحاسوب</button><button data-v="duo">جهاز واحد</button><button data-v="net">جوالان بكود</button></div></fieldset>
     <fieldset id="lvl"><legend>المستوى</legend><div class="seg" data-k="level"><button data-v="0">سهل</button><button data-v="1">متوسط</button><button data-v="2">صعب</button></div></fieldset>
     <fieldset id="szf"><legend>يرابيع كل فريق</legend><div class="seg" data-k="size"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></fieldset>
+    <button class="alt" id="bagb">الحقيبة</button>
     <button class="alt" id="nameb">أسماء اليرابيع</button>
     <button class="go" id="start">ابدأ النزال</button>
     <button class="alt" id="resume" hidden>تابع النزال السابق</button>
@@ -43,7 +44,7 @@
     </div>
   </div>
   <div id="play" hidden>
-    <div id="deck"><button id="cur"></button><p id="hint"></p><button id="open" class="alt">كل الأسلحة</button></div>
+    <div id="deck"><button id="cur"></button><p id="hint"></p><button id="open" class="alt">الحقيبة</button></div>
     <div id="pad">
       <button data-h="left" aria-label="مشي لليسار"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 4v16L5 12z"/></svg></button>
       <button data-h="right" aria-label="مشي لليمين"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l12-8z"/></svg></button>
@@ -56,9 +57,17 @@
 </footer>
 <dialog id="help">
   <h2 id="dh">استراحة</h2>
-  <p id="dp">أسقط يرابيع الخصم كلها، بالإصابة أو خارج الساحة. كل انفجار يحفر الأرض، وبعد عدة أدوار يبدأ الماء بالارتفاع. شرح كل سلاح في قائمة الأسلحة.</p>
+  <p id="dp">أسقط يرابيع الخصم كلها، بالإصابة أو خارج الساحة. كل انفجار يحفر الأرض، وبعد عدة أدوار يبدأ الماء بالارتفاع. لكل فريق حقيبة من 8 أسلحة يختارها قبل النزال، وقد تهبط أسلحة أخرى من السماء. المؤقّت يتوقف ما دامت الحقيبة مفتوحة.</p>
   <dl id="dk"></dl>
   <div class="row"><button class="go" id="back">متابعة</button><button class="alt" id="again">نزال جديد</button><button class="alt" id="home">القائمة</button></div>
+</dialog>
+<dialog id="bag" aria-labelledby="bh">
+  <header>
+    <div id="btop"><h2 id="bh">حقيبتك</h2><div id="kits" role="group" aria-label="حقائب جاهزة"></div><button class="go" id="bgo">ابدأ النزال</button><button id="bx" aria-label="رجوع"><svg viewBox="0 0 24 24" style="margin:auto" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="picked"></div>
+    <p id="bt" role="status"></p>
+  </header>
+  <div id="stock"></div>
 </dialog>
 <dialog id="names" aria-labelledby="nh">
   <h2 id="nh">أسماء اليرابيع</h2>

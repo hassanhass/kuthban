@@ -24,7 +24,8 @@ h1{font:400 clamp(84px,17vw,160px)/.95 Lalezar,"Readex Pro",Tahoma,sans-serif;ma
 #wind div{flex:1;height:8px;background:#270a1926;border-radius:2px;display:flex}
 #wind div:first-child{justify-content:flex-end}
 #wind u{display:block;height:100%;background:#0d6f7c;border-radius:2px}
-#mid small{font-size:13px;display:block;line-height:1.2}
+#mid small{font-size:13px;display:block;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+#clock.still{opacity:.42}
 #say{position:absolute;inset-inline:16px;top:104px;text-align:center;font:400 clamp(24px,4vw,36px)/1.15 Lalezar,Tahoma,sans-serif;text-shadow:0 2px 0 #270a19,0 0 12px #270a19;pointer-events:none;opacity:0;transition:opacity .25s}
 #say.on{opacity:1}
 #say.tip{font:600 15px/1.5 "Readex Pro",Tahoma,sans-serif;text-shadow:none}
@@ -62,7 +63,7 @@ legend{padding:0 0 4px;font-size:14px;color:var(--soft)}
 #vault{position:absolute;z-index:5;inset:auto max(12px,calc(50vw - 560px)) 118px;max-height:calc(100% - 140px);overflow-y:auto;overscroll-behavior:contain;background:#270a19f5;border-radius:16px;padding:12px 16px 16px;box-shadow:0 12px 40px #0008;scrollbar-width:thin;scrollbar-color:#8b4a66 transparent}
 #vault h2{font:400 22px/1.2 Lalezar,Tahoma,sans-serif;margin:8px 0 6px}
 #vault header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-12px;background:#270a19;margin:-12px -16px 0;padding:8px 16px;z-index:1}
-#vault header p{margin:0;font-size:15px;color:var(--cream)}
+#vault header p{margin:0;font-size:15px;color:var(--cream);flex:1}#vault header small{font-size:13px;color:var(--sun);white-space:nowrap}
 #vault header button{min-width:44px;min-height:44px;border-radius:10px;background:var(--deck)}
 .armory{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
 .arm{position:relative;background:var(--deck);border-radius:10px;padding:7px 2px 5px;display:grid;justify-items:center;gap:1px;font-size:14px;min-height:68px}
@@ -90,6 +91,18 @@ dialog .alt{background:#270a19;color:var(--cream)}
 #roster label{display:block;font-size:14px}
 #roster input{display:block;width:100%;height:44px;border:2px solid #b98a7c;border-radius:10px;background:#fff;color:#270a19;font:600 16px/1 "Readex Pro",Tahoma,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
 #roster input::placeholder{color:#8a6a62;font-weight:400}
+#bag{width:min(860px,calc(100vw - 24px));padding:0 18px 18px}
+#bag header{position:sticky;top:0;z-index:1;background:var(--cream);padding:14px 0 8px}
+#btop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#btop h2{margin:0;font-size:30px}
+#kits{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+#kits button{min-height:40px;padding:0 12px;border-radius:10px;background:#ecd3bd;font-weight:600;font-size:14px;white-space:nowrap}#kits button[aria-pressed=true]{background:#270a19;color:var(--cream)}
+#bx{width:44px;height:44px;border-radius:10px;background:#270a19;color:var(--cream)}
+#picked{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}
+#picked>*{height:50px;border-radius:10px;display:grid;place-items:center}#picked button{background:var(--deck)}#picked span{border:2px dashed #b98a7c}#picked svg{width:36px;height:36px}
+#bag #bt{margin:6px 0 0;font-size:14px;line-height:1.4;min-height:1.4em}
+#bag h3{font:400 21px/1.2 Lalezar,Tahoma,sans-serif;margin:8px 0 5px}
+#bag .arm{color:var(--cream)}#bag .arm[aria-pressed=true]{background:var(--sun);color:#270a19}#bag .arm[aria-pressed=true] em{background:#270a19;color:var(--cream)}
+.arm i{position:absolute;top:4px;inset-inline-start:4px;font-style:normal;font-size:11px;line-height:17px;padding:0 5px;border-radius:9px;background:#cf1f47;color:#fff}
 dialog :focus-visible{outline-color:#1590a0}
 /* land: قصير وعريض. on: نزال جارٍ. turned: هاتف عمودي نرسم له النزال بالعرض */
 .turned body{position:fixed;left:0;top:0;width:var(--w);height:var(--h);transform-origin:0 0;transform:translateX(var(--h)) rotate(90deg)}
@@ -98,7 +111,7 @@ dialog :focus-visible{outline-color:#1590a0}
 .land.on main{position:absolute;inset:0}
 .land.on footer{position:absolute;inset:auto 0 0;height:0;padding:0;background:none;max-height:none;overflow:visible}.land.on footer::before{display:none}
 .land #hud{top:6px;inset-inline:0;margin-inline:auto;width:min(600px,calc(100% - 128px));gap:8px}
-.land .team{padding:3px 10px 7px;font-size:13px}.land #mid{padding:1px 10px 6px;min-width:76px}.land #clock{font-size:25px}.land #mid small{display:none}
+.land .team{padding:3px 10px 7px;font-size:13px}.land #mid{padding:1px 10px 6px;min-width:76px}.land #clock{font-size:25px}.land #mid small{font-size:11px;font-weight:600}
 .land #say{top:62px;font-size:25px}.land #say.tip{font-size:14px}
 .land.on #tools{top:8px;bottom:auto;flex-direction:column;gap:4px}
 .land.on #hint,.land.on #open{display:none}
@@ -106,7 +119,9 @@ dialog :focus-visible{outline-color:#1590a0}
 .land.on #pad{position:absolute;inset:auto 12px 10px;margin:0;gap:8px;pointer-events:none}
 .land.on.touch #pad{display:flex}
 .land.on #pad button{width:58px;height:58px;background:#5b2340e0;pointer-events:auto}.land.on #pad [data-h=jump]{margin-right:auto}.land.on #pad .fire{width:96px;background:var(--sun)}
-.land #vault{inset:8px 12px;max-height:none}
+.land #vault{inset:auto 12px 8px;max-height:calc(100% - 78px);padding-bottom:10px}.land #vault header{padding-block:4px}.land #vault .arm{min-height:64px;padding-block:5px 3px}
 .land dialog{padding:16px 20px;width:min(760px,calc(var(--w) - 32px));max-width:none;max-height:calc(var(--h) - 20px)}
 .land dialog dl{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);font-size:14px}.land dialog h2{font-size:30px;margin-bottom:4px}
+.land #bag{width:calc(100vw - 24px);max-height:calc(100dvh - 12px);padding:0 14px 12px}.land #bag header{padding:8px 0 4px}.land #btop h2{font-size:24px}.land #btop{flex-wrap:nowrap}.land #btop h2{white-space:nowrap}.land #kits{gap:4px;justify-content:center}.land #kits button{padding:0 8px;font-size:13px}.land #bgo{padding-inline:16px;font-size:22px}.land #picked>*{height:42px}.land #picked svg{width:32px;height:32px}.land #bag #bt{font-size:13px;margin-top:4px}
+.slim #kits{order:9;flex-basis:100%}.slim #bag{padding-inline:12px}.slim #picked>*{height:40px}.slim #picked svg{width:28px;height:28px}.slim #btop h2{flex:1}.slim #bag .arm{font-size:13px}
 .turned dialog{inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}

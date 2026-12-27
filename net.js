@@ -13,7 +13,7 @@ async function netOpen(code,host){
   let r;try{r=await(p2p?api.join('g'+code,host):api.join('g'+code))}catch(e){if(mine!==netTry)return;if(p2p&&e?.code==='taken')return netOpen(netCode(),true);
     if(p2p)return netSay(e?.code==='no_route'?'وُجد النزال لكن الجوالين لم يتصلا. اتصلا بالواي فاي نفسه ثم حاولا مجددًا.':e?.code==='old'?'هذا المتصفح لا يدعم اللعب بكود. جرّب متصفحًا أحدث.':'تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.');return netSay(e?.code==='limit_reached'?'الغرف ممتلئة الآن، حاول بعد قليل.':lan?'تعذّر الاتصال. تأكد أن الجوال على الواي فاي نفسه وأن اللعبة ما زالت تعمل على الجهاز.':'تعذّر فتح الغرفة. تأكد أن اللعبة مشتركة معك وأنك مسجّل الدخول.')}
   if(mine!==netTry)return r.leave();
-  net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],n:0,ok:true,dirty:true,gone:0,at:Date.now()};
+  net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],bg:null,n:0,ok:true,dirty:true,gone:0,at:Date.now()};
   try{localStorage.setItem('kuthban.code',code)}catch{}
   if(host){netSay(p2p&&location.protocol==='https:'?`يفتح صديقك \u2066${(location.host+location.pathname).replace(/\/(index\.html)?$/,'')}\u2069 ويكتب الكود. اترك هذه الصفحة مفتوحة.`:'بانتظار صديقك. اترك هذه الصفحة مفتوحة.');$('shown').textContent=code}else netSay('دخلت الغرفة، بانتظار صاحب الكود…');
   menuState();r.onPeers(c=>net?.r===r&&netPeers(c.peers),()=>{if(net?.r===r){toMenu();netSay('انقطع الاتصال بالغرفة.')}});netSend();
@@ -34,6 +34,7 @@ function netPeers(peers){
 function netStart(){net.gen++;if(S.phase!=='menu')S.cur=1-net.t;const t=net.t;fresh();S.cur=1-t;net.ack=0;net.cn=0;net.ok=true;show(true);turn()}
 function netGet(g){
   if(Array.isArray(g.nm)){const nm=g.nm.slice(0,4).map(tidy);if(nm.join('|')!==net.nm.join('|')){net.nm=nm;rename()}}
+  if(Array.isArray(g.bg))net.bg=sane(g.bg.map(k=>ARMS[k]?.id));
   if(net.t===0&&net.gen===0&&S.phase==='menu'){if(num(g.gen,0,1e6)===0)return netStart()}
   const gen=num(g.gen,0,1e6),sd=num(g.sd,0,1e9);
   if(gen>net.gen||(gen===net.gen&&gen>0&&sd!==S.seed&&g.t<net.t)){
@@ -69,8 +70,8 @@ function netState(s){
   const old=S.shots;S.shots=Array.isArray(s.sh)?s.sh.slice(0,40).map(v=>{const A=ALL[num(v[0],0,ALL.length-1)|0],vx=num(v[3],-400,400)/10,vy=num(v[4],-400,400)/10,q=make(A.id,num(v[1],-900,W+900),num(v[2],-3000,H+300),vx,vy);q.age=num(v[5],0,9999)|0;q.hit=[];q.ttl=200;if(q.age<(q.id==='photon'?6:45)&&!A.kid&&!old.some(o=>o.id===q.id&&(q.id!=='photon'||o.age<6)))SFX.launch(q.id);return q}):[];
   S.picks=Array.isArray(s.pk)?s.pk.slice(0,12).map(v=>({x:num(v[0],0,W),y:num(v[1],-900,H),k:PK[num(v[2],0,2)|0],on:v[3]?1:0,arm:0})):[];
   if(S.phase==='over'){if(was!=='over'){const a=alive(0).length,b=alive(1).length;over(a?b?-1:0:b?1:-1)}return}
-  if(S.turn!==tn||S.cur!==cur){for(const k in keys)keys[k]=0;cam.pan=null;S.ai=null;SFX.turn();say((cue?'أدر الجوال أفقيًا. ':'')+whose(),cue?2800:1900);cue=false}
-  if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=0;c.ground=false;c.mv=-99}S.shots=[];S.charging=false;S.calm=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}
+  if(S.turn!==tn||S.cur!==cur){for(const k in keys)keys[k]=0;cam.pan=null;S.ai=null;S.rest=REST;S.tilt=0;SFX.turn();say((cue?'أدر الجوال أفقيًا. ':'')+whose(),cue?2800:1900);cue=false}
+  if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=c.jam=0;c.ground=false;c.mv=-99}S.shots=[];S.charging=false;S.calm=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}
 }
 function netPuppet(){
   for(const c of S.chars){if(c.shk)c.shk--;if(c.dead||c.tx===undefined)continue;const a=c.tx-c.x,b=c.ty-c.y,k=Math.hypot(a,b)>170?1:.3;c.x+=a*k;c.y+=b*k;if(c.walk){c.mv=S.f;if(S.f%11===0)SFX.walk()}}
@@ -79,7 +80,7 @@ function netPuppet(){
   if(S.phase==='aim'&&S.charging&&S.f%5===0)SFX.charge(S.p);
 }
 function netSend(){
-  const g={v:2,nm:names[0],t:net.t,gen:net.gen,sd:S.seed,ev:S.env,z:opt.size,r:Math.max(0,net.rev),a:net.gen?S.carves.length:0,cn:net.cn,s:net.gen?net.s:null,c:[Math.min(net.ack,S.carves.length)]};
+  const g={v:2,nm:names[0],bg:bags[0].map(id=>ARM[id].k),t:net.t,gen:net.gen,sd:S.seed,ev:S.env,z:opt.size,r:Math.max(0,net.rev),a:net.gen?S.carves.length:0,cn:net.cn,s:net.gen?net.s:null,c:[Math.min(net.ack,S.carves.length)]};
   let room=3500-JSON.stringify(g).length;for(let i=g.c[0];net.gen&&i<S.carves.length;i++){room-=JSON.stringify(S.carves[i]).length+1;if(room<0)break;g.c.push(S.carves[i])}
   net.dirty=false;net.r.presence({g}).catch(()=>{});
 }
