@@ -1,0 +1,112 @@
+:root{color-scheme:dark;--deck:#3b1226;--deep:#270a19;--cream:#fff1da;--soft:#e9c3b6;--sun:#ffd147}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{overflow:hidden}
+body{margin:0;position:relative;display:flex;flex-direction:column;background:var(--deep);color:var(--cream);font:16px/1.5 "Readex Pro",Tahoma,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+main{position:relative;flex:1;min-height:0;background:#1b7f8b}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#title{position:absolute;inset-inline:0;top:clamp(10px,5vh,56px);text-align:center;pointer-events:none;padding-inline:16px;color:#fff8ea}
+h1{font:400 clamp(84px,17vw,160px)/.95 Lalezar,"Readex Pro",Tahoma,sans-serif;margin:0;text-shadow:0 6px 0 #270a19b0}
+#title p{margin:10px 0 0;font-weight:600;font-size:clamp(16px,2.4vw,20px);text-shadow:0 1px 3px #270a19}
+#hud{position:absolute;inset-inline:12px;top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:start;pointer-events:none}
+.team{background:#270a19d9;border-radius:10px;padding:6px 12px 9px;font-weight:600;font-size:15px;opacity:.76}
+.team.on{opacity:1;box-shadow:0 0 0 2px var(--sun)}
+.team span{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.team i{display:block;height:9px;border-radius:5px;background:#ffffff2b;overflow:hidden;margin-top:3px}
+.team b{display:block;height:100%;border-radius:5px;background:#8380ff;transition:width .4s}
+#tb b{background:#ff5a7c}
+#mid{text-align:center;background:var(--cream);color:#270a19;border-radius:12px;padding:2px 14px 6px;min-width:92px}
+#clock{font:400 34px/1.1 Lalezar,Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+#clock.low{color:#b8123a}
+#wind{display:flex;direction:ltr;align-items:center;gap:2px;height:12px}
+#wind div{flex:1;height:8px;background:#270a1926;border-radius:2px;display:flex}
+#wind div:first-child{justify-content:flex-end}
+#wind u{display:block;height:100%;background:#0d6f7c;border-radius:2px}
+#mid small{font-size:13px;display:block;line-height:1.2}
+#say{position:absolute;inset-inline:16px;top:104px;text-align:center;font:400 clamp(24px,4vw,36px)/1.15 Lalezar,Tahoma,sans-serif;text-shadow:0 2px 0 #270a19,0 0 12px #270a19;pointer-events:none;opacity:0;transition:opacity .25s}
+#say.on{opacity:1}
+#say.tip{font:600 15px/1.5 "Readex Pro",Tahoma,sans-serif;text-shadow:none}
+#say.tip span{display:inline-block;background:#270a19e6;border-radius:10px;padding:6px 14px}
+#tools{position:absolute;inset-inline-end:12px;bottom:12px;display:flex;gap:8px}
+#tools button{width:44px;height:44px;border-radius:10px;background:#270a19d9;display:grid;place-items:center}
+svg{width:26px;height:26px;display:block}
+footer{position:relative;background:var(--deck);padding:26px max(16px,calc(50vw - 560px)) 14px;max-height:66%}
+footer::before{content:"";position:absolute;inset:0 0 auto;height:16px;background:#cf1f47 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16'%3E%3Cpath d='M0 0h48v2H0zM0 14h48v2H0z' fill='%23fff1da'/%3E%3Cpath d='M0 14 12 2l12 12z' fill='%23270a19'/%3E%3Cpath d='M6 14l6-6 6 6z' fill='%23fff1da'/%3E%3Cpath d='M36 3l6 5-6 5-6-5z' fill='%23fff1da'/%3E%3Cpath d='M36 6l2.5 2-2.5 2-2.5-2z' fill='%23270a19'/%3E%3C/svg%3E")}
+#menu{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;justify-content:center}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0 0 4px;font-size:14px;color:var(--soft)}
+#envf{width:100%}
+#envs{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 8px;scrollbar-width:thin;scrollbar-color:#8b4a66 transparent}
+#envs button{flex:1 0 98px;height:58px;border-radius:10px;padding:0 6px 3px;font-weight:600;font-size:14px;line-height:1.15;display:flex;align-items:end;justify-content:center;text-align:center;color:#fff;text-shadow:0 1px 2px #270a19,0 0 6px #270a19}
+#envs button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sun)}
+.seg{display:flex;background:var(--deep);border-radius:10px;padding:3px}
+.seg button{min-height:44px;padding:0 14px;border-radius:8px;background:none;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--cream);color:#270a19;font-weight:600}
+.go{background:var(--sun);color:#270a19;font:400 25px/1 Lalezar,Tahoma,sans-serif;min-height:50px;padding:4px 28px 0;border-radius:10px;box-shadow:0 4px 0 #b57f0c;white-space:nowrap}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b57f0c}
+.alt{background:var(--deep);min-height:50px;padding:0 18px;border-radius:10px;font-weight:600;white-space:nowrap}
+#netbox{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center}
+#lobby,#wait{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
+#code{width:132px;height:50px;border-radius:10px;border:2px solid #8b4a66;background:var(--deep);color:var(--cream);font:600 20px/1 "Readex Pro",Tahoma,sans-serif;text-align:center;letter-spacing:.08em;-webkit-user-select:text;user-select:text}
+#code::placeholder{font-size:15px;letter-spacing:0;color:#c79aa9}
+#shown{font:400 44px/1 Lalezar,Tahoma,sans-serif;color:var(--sun);letter-spacing:.06em;padding-top:6px;-webkit-user-select:text;user-select:text}
+#netmsg{margin:0;font-size:15px;color:var(--soft);max-width:60ch;text-align:center}#netmsg:empty{display:none}
+.land #netmsg{font-size:13px;line-height:1.35;max-width:none}
+#deck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+#cur{display:flex;align-items:center;gap:10px;background:var(--cream);color:#270a19;border-radius:12px;padding:6px 16px 6px 12px;font-weight:600;font-size:18px;min-height:58px;white-space:nowrap}
+#cur svg{width:42px;height:42px}#cur em,.arm em{font-style:normal;font-size:13px;font-weight:600;line-height:18px;min-width:18px;border-radius:9px;background:var(--sun);color:#270a19;text-align:center;padding:0 4px}
+#cur em:empty,.arm em:empty{display:none}
+#hint{margin:0;font-size:15px;color:var(--soft)}
+#vault{position:absolute;z-index:5;inset:auto max(12px,calc(50vw - 560px)) 118px;max-height:calc(100% - 140px);overflow-y:auto;overscroll-behavior:contain;background:#270a19f5;border-radius:16px;padding:12px 16px 16px;box-shadow:0 12px 40px #0008;scrollbar-width:thin;scrollbar-color:#8b4a66 transparent}
+#vault h2{font:400 22px/1.2 Lalezar,Tahoma,sans-serif;margin:8px 0 6px}
+#vault header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-12px;background:#270a19;margin:-12px -16px 0;padding:8px 16px;z-index:1}
+#vault header p{margin:0;font-size:15px;color:var(--cream)}
+#vault header button{min-width:44px;min-height:44px;border-radius:10px;background:var(--deck)}
+.armory{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+.arm{position:relative;background:var(--deck);border-radius:10px;padding:7px 2px 5px;display:grid;justify-items:center;gap:1px;font-size:14px;min-height:68px}
+.arm svg{width:36px;height:36px}.arm em{position:absolute;top:4px;inset-inline-end:4px}
+.arm[aria-pressed=true]{background:var(--cream);color:#270a19;font-weight:600}
+.arm:disabled{opacity:.32;cursor:default}
+@media(hover:hover){.arm:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--sun)}}
+#pad{display:none;direction:ltr;margin-top:10px;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.7fr)}
+#pad button{height:58px;border-radius:12px;background:#5b2340;display:grid;place-items:center;touch-action:none;-webkit-touch-callout:none}
+#pad button:active{background:#7b3558}
+#pad .fire{background:var(--sun);color:#270a19;font:400 24px/1 Lalezar,Tahoma,sans-serif}
+.touch #pad,.slim #pad{display:grid}
+dialog{border:0;border-radius:16px;background:var(--cream);color:#270a19;padding:22px;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+dialog::backdrop{background:#270a19b3}
+dialog h2{font:400 36px/1.1 Lalezar,Tahoma,sans-serif;margin:0 0 8px}
+dialog p{margin:0 0 12px}
+dialog dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0 0 16px;font-size:15px}
+dt{font-weight:600}dd{margin:0}
+dialog .row{display:flex;flex-wrap:wrap;gap:10px}
+dialog .alt{background:#270a19;color:var(--cream)}
+.slim #hud{gap:6px;inset-inline:8px}.slim .team{padding:5px 8px 7px;font-size:13px}.slim #mid{min-width:78px;padding-inline:8px}.slim #clock{font-size:28px}.slim footer{padding-inline:12px;padding-bottom:10px;overflow-y:auto}.slim .seg button{padding:0 10px;font-size:15px}.slim #say{top:92px}
+.slim #deck{grid-template-columns:minmax(0,1fr) auto}.slim #hint{grid-column:1/-1;grid-row:2;font-size:14px;line-height:1.35}.slim #vault{inset-inline:8px;bottom:200px;max-height:calc(100% - 216px)}.slim #menu{gap:8px 14px}.slim .armory{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+#roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-bottom:16px}
+#roster fieldset{display:grid;gap:8px;align-content:start}#roster legend{color:#270a19;font-weight:600;font-size:16px}
+#roster label{display:block;font-size:14px}
+#roster input{display:block;width:100%;height:44px;border:2px solid #b98a7c;border-radius:10px;background:#fff;color:#270a19;font:600 16px/1 "Readex Pro",Tahoma,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+#roster input::placeholder{color:#8a6a62;font-weight:400}
+dialog :focus-visible{outline-color:#1590a0}
+/* land: قصير وعريض. on: نزال جارٍ. turned: هاتف عمودي نرسم له النزال بالعرض */
+.turned body{position:fixed;left:0;top:0;width:var(--w);height:var(--h);transform-origin:0 0;transform:translateX(var(--h)) rotate(90deg)}
+.land h1{font-size:60px}.land #title{top:4px}.land #title p{margin-top:0;font-size:15px}
+.land:not(.on) footer{padding:22px 16px 8px;max-height:72%;overflow-y:auto}.land #menu{gap:4px 14px}.land .seg button{padding:0 11px;min-height:40px}.land #envs button{height:44px;flex-basis:86px;font-size:13px}.land legend{font-size:13px;padding-bottom:1px}.land:not(.on) .go,.land:not(.on) .alt{min-height:44px}
+.land.on main{position:absolute;inset:0}
+.land.on footer{position:absolute;inset:auto 0 0;height:0;padding:0;background:none;max-height:none;overflow:visible}.land.on footer::before{display:none}
+.land #hud{top:6px;inset-inline:0;margin-inline:auto;width:min(600px,calc(100% - 128px));gap:8px}
+.land .team{padding:3px 10px 7px;font-size:13px}.land #mid{padding:1px 10px 6px;min-width:76px}.land #clock{font-size:25px}.land #mid small{display:none}
+.land #say{top:62px;font-size:25px}.land #say.tip{font-size:14px}
+.land.on #tools{top:8px;bottom:auto;flex-direction:column;gap:4px}
+.land.on #hint,.land.on #open{display:none}
+.land.on #cur{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 12px;font-size:16px}.land.on #cur svg{width:36px;height:36px}
+.land.on #pad{position:absolute;inset:auto 12px 10px;margin:0;gap:8px;pointer-events:none}
+.land.on.touch #pad{display:flex}
+.land.on #pad button{width:58px;height:58px;background:#5b2340e0;pointer-events:auto}.land.on #pad [data-h=jump]{margin-right:auto}.land.on #pad .fire{width:96px;background:var(--sun)}
+.land #vault{inset:8px 12px;max-height:none}
+.land dialog{padding:16px 20px;width:min(760px,calc(var(--w) - 32px));max-width:none;max-height:calc(var(--h) - 20px)}
+.land dialog dl{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);font-size:14px}.land dialog h2{font-size:30px;margin-bottom:4px}
+.turned dialog{inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
