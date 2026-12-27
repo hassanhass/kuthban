@@ -4,7 +4,7 @@
 التشغيل:  python3 play.py        ثم يفتح كل لاعب العنوان الظاهر في متصفح جواله.
 للتجربة على هذا الجهاز وحده:  python3 play.py local
 
-يقدّم ملفات اللعبة الثمانية فقط، ويمرّر حالة النزال بين من كتبوا الكود نفسه.
+يقدّم ملفات اللعبة التسعة فقط، ويمرّر حالة النزال بين من كتبوا الكود نفسه.
 """
 import base64, hashlib, json, re, socket, struct, subprocess, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
-FILES = {'index.html': 'text/html', 'style.css': 'text/css', **{f + '.js': 'text/javascript' for f in ('data', 'sound', 'samples', 'game', 'net', 'ui')}}
+FILES = {'index.html': 'text/html', 'style.css': 'text/css', **{f + '.js': 'text/javascript' for f in ('data', 'sound', 'samples', 'game', 'link', 'net', 'ui')}}
 LIMIT, SEATS, SILENCE = 16384, 6, 8  # أكبر رسالة، أكبر عدد في الغرفة، ثواني الصمت قبل اعتبار الجوال منقطعًا
 rooms, lock = {}, threading.Lock()
 

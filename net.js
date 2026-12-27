@@ -1,16 +1,17 @@
-/* كثبان بجوالين: غرفة باسم الكود، على claude.ai أو عبر play.py على الواي فاي (عندها يكون LAN عنوان الجهاز المشغّل). صاحب الدور يحاكي اللعب وينشر حالته، والخصم يعرضها.
+/* كثبان بجوالين: غرفة باسم الكود، من الرابط العام عبر link.js، أو على claude.ai، أو عبر play.py على الواي فاي (عندها يكون LAN عنوان الجهاز المشغّل). صاحب الدور يحاكي اللعب وينشر حالته، والخصم يعرضها.
    تغييرات الأرض قائمة مرقّمة: كل طرف يعلن كم وصله منها، فيُعاد إرسال الناقص تلقائيًا. */
 const PH=['menu','ready','aim','retreat','settle','over'],PK=['water','sack','mine'];
 const num=(v,a,b,d=0)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 const netSay=s=>{$('netmsg').textContent=s};
 const lan=typeof LAN==='undefined'?null:LAN;
 let roomNs=null,netTry=0;
-async function roomApi(){if(roomNs)return roomNs;if(!window.claude?.use)return null;roomNs=await Promise.race([window.claude.use('room').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),15000))]);return roomNs}
+async function roomApi(){if(roomNs)return roomNs;if(!window.claude?.use)return typeof LINK==='undefined'?null:LINK;roomNs=await Promise.race([window.claude.use('room').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),15000))]);return roomNs}
 async function netOpen(code,host){
   if(net)netLeave();const mine=++netTry;netSay('جارٍ الاتصال…');
   const api=await roomApi();if(mine!==netTry)return;
-  if(!api)return netSay(window.claude?'لم ينجح الاتصال. افتح رابط اللعبة على claude.ai بحساب مسجّل الدخول.':'اللعب بكود لا يعمل من هذا الرابط. نزّل اللعبة من github.com/hassanhass/kuthban وشغّل play.py، ثم افتحا العنوان الذي يظهر.');
-  let r;try{r=await api.join('g'+code)}catch(e){return mine===netTry&&netSay(e?.code==='limit_reached'?'الغرف ممتلئة الآن، حاول بعد قليل.':lan?'تعذّر الاتصال. تأكد أن الجوال على الواي فاي نفسه وأن اللعبة ما زالت تعمل على الجهاز.':'تعذّر فتح الغرفة. تأكد أن اللعبة مشتركة معك وأنك مسجّل الدخول.')}
+  const p2p=!window.claude?.use;if(!api)return netSay('لم ينجح الاتصال. افتح رابط اللعبة على claude.ai بحساب مسجّل الدخول.');
+  let r;try{r=await(p2p?api.join('g'+code,host):api.join('g'+code))}catch(e){if(mine!==netTry)return;if(p2p&&e?.code==='taken')return netOpen(netCode(),true);
+    if(p2p)return netSay(e?.code==='no_route'?'وُجد النزال لكن الجوالين لم يتصلا. اتصلا بالواي فاي نفسه ثم حاولا مجددًا.':e?.code==='old'?'هذا المتصفح لا يدعم اللعب بكود. جرّب متصفحًا أحدث.':'تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.');return netSay(e?.code==='limit_reached'?'الغرف ممتلئة الآن، حاول بعد قليل.':lan?'تعذّر الاتصال. تأكد أن الجوال على الواي فاي نفسه وأن اللعبة ما زالت تعمل على الجهاز.':'تعذّر فتح الغرفة. تأكد أن اللعبة مشتركة معك وأنك مسجّل الدخول.')}
   if(mine!==netTry)return r.leave();
   net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],n:0,ok:true,dirty:true,gone:0,at:Date.now()};
   try{localStorage.setItem('kuthban.code',code)}catch{}
