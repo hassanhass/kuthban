@@ -1,6 +1,6 @@
 /* كثبان: القوائم والتحكم والحلقة الرئيسية */
 let sayT=0,seen='';
-function say(s,ms=0,tip=false){clearTimeout(sayT);const e=$('say');e.classList.toggle('tip',tip);if(tip){const b=document.createElement('span');b.textContent=s;e.replaceChildren(b)}else e.textContent=s;e.classList.toggle('on',!!s);if(s&&ms)sayT=setTimeout(()=>e.classList.remove('on'),ms)}
+function say(s,ms=0,tip=false){if(dry)return;clearTimeout(sayT);const e=$('say');e.classList.toggle('tip',tip);if(tip){const b=document.createElement('span');b.textContent=s;e.replaceChildren(b)}else e.textContent=s;e.classList.toggle('on',!!s);if(s&&ms)sayT=setTimeout(()=>e.classList.remove('on'),ms)}
 function show(v){on=v;for(const d of['bag','names'])if($(d).open)$(d).close();$('menu').hidden=$('title').hidden=v;$('play').hidden=$('hud').hidden=!v;vault(false);seen='';layout();cue=turned}
 
 /* ---------- القائمة ---------- */
@@ -53,13 +53,19 @@ function hud(){
 /* ---------- الحقيبة: 8 أسلحة تُختار قبل النزال ---------- */
 let packed=false,whoseBag=0;
 $('kits').innerHTML=KITS.map((k,i)=>`<button data-k="${i}">${k.n}</button>`).join('');
-$('stock').innerHTML=SHELF.map(g=>`<h3>${GROUPS[g]}</h3><div class="armory">${RACK.filter(a=>a.g===g).map(a=>`<button class="arm" data-a="${a.id}">${icon(a)}<span>${a.n}</span><em>${a.ammo}</em>${a.big?'<i>ثقيل</i>':''}</button>`).join('')}</div>`).join('');
+$('tabs').innerHTML=SHELF.map(g=>`<button data-g="${g}">${GROUPS[g]}<b></b></button>`).join('');
+$('stock').innerHTML=SHELF.map(g=>`<div class="armory" data-g="${g}">${RACK.filter(a=>a.g===g).map(a=>`<button class="arm" data-a="${a.id}">${icon(a)}<span>${a.n}</span><em>${a.ammo}</em>${a.big?'<i>ثقيل</i>':''}</button>`).join('')}</div>`).join('');
+/* يظهر نوع واحد في كل مرة، والرقم على النوع عدد ما اخترته منه */
+let shelf=SHELF[0];
+function shelve(g){shelf=g;for(const e of $('stock').children)e.hidden=+e.dataset.g!==g;for(const e of $('tabs').children){const me=+e.dataset.g===g;e.setAttribute('aria-pressed',me);if(me&&$('bag').open)e.scrollIntoView({block:'nearest',inline:'center'})}$('bag').scrollTop=0}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){SFX.select();shelve(+b.dataset.g)}};shelve(shelf);
 const racks=[...document.querySelectorAll('#stock .arm')],aboutArm=a=>`${a.n}: ${a.tip}`;
 const keepBags=()=>{packed=true;if(net)net.dirty=true;try{localStorage.setItem('kuthban.bags',JSON.stringify(bags))}catch{}};
 function bagState(note){
   const b=bags[whoseBag],heavy=b.filter(id=>ARM[id].big).length,left=RULES.bag-b.length;
   $('picked').innerHTML=Array.from({length:RULES.bag},(_,i)=>b[i]?`<button data-a="${b[i]}" aria-label="أزل ${ARM[b[i]].n}" title="${ARM[b[i]].n}">${icon(ARM[b[i]])}</button>`:'<span></span>').join('');
   for(const e of racks)e.setAttribute('aria-pressed',b.includes(e.dataset.a));
+  for(const e of $('tabs').children)e.lastElementChild.textContent=b.filter(id=>ARM[id].g===+e.dataset.g).length||'';
   [...$('kits').children].forEach((e,i)=>e.setAttribute('aria-pressed',!!KITS[i].a&&KITS[i].a.length===b.length&&KITS[i].a.every(id=>b.includes(id))));
   $('bt').textContent=note||(left?`بقيت ${left===1?'خانة واحدة':left===2?'خانتان':left+' خانات'}. ما تتركه فارغًا يُملأ عشوائيًا.`:`ثقيل ${heavy} من ${RULES.heavy}. المس سلاحًا في الأعلى لتزيله. ومعك دائمًا: ${FREE.map(a=>a.n).join(' و')}.`)}
 function swapArm(id){

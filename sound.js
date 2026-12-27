@@ -136,6 +136,7 @@ const SFX={
  nova(kind,p=0){play('nova',{v:1.15,rate:kind===2?.86:1,rev:.4});play('slam',{v:.7,rate:.6});play('thunder',{t:.4,v:.6,rate:.72,rev:.5,pan:p*.4});play('debris',{t:.7,v:.45,rate:.75,rev:.4});if(!kind)play('ice',{t:.1,v:.4,rate:.55,rev:.9,syn:1});duck(.9)},
  thump(p=0){play('thud',{v:.4,rate:rr(.95,1.15),pan:p})},
  launch(id,k=.5){
+  if(CRY[id])return CRY[id](k);
   if(id==='lance')play('whoosh',{v:.7,rate:1.8}),play('tek',{v:.35,rate:.7});
   else if(id==='barrel'||id==='giant')play('cannon',{v:.8,rate:.85}),play('thud',{v:.7,rate:.6});
   else if(id==='falcon')[0,.16].forEach((t,i)=>play('yip1',{t,v:.5,rate:i?1.15:1.5,rev:.8})),play('whoosh',{v:.5,rate:1.1});
@@ -158,7 +159,7 @@ const SFX={
   else if(id==='meteor'||id==='hail')play('fall',{v:.2,rate:id==='hail'?1.4:.95,rev:.6});
   else play('shot',{v:.48+.22*k,rate:(SHOT[id]||1)*rr(.96,1.05)}),play('whoosh',{t:.03,v:.28+.2*k,rate:1.1})},
  /* أصوات مستمرة لما يعبر الساحة */
- hum(id,p=0,a=0){const o={pan:p,rev:.3};
+ hum(id,p=0,a=0){const o={pan:p,rev:.3};if(BUZZ[id])return BUZZ[id][1](o,a);
   if(id==='saucer')play('ufo',{...o,v:.17,rate:a>70&&a<200?1.25:.85,rev:.6});else if(id==='orbital')a>46&&(play('beam',{...o,v:.6}),play('crunch',{...o,v:.35}));
   else if(id==='plasma')play('beam',{...o,v:.3,rate:1.6}),Math.random()<.5&&play('arc',{...o,v:.3,rate:1.3});else if(id==='singular')play('wub',{...o,v:.3,rate:.7+a/170}),a%48===1&&play('throb',{...o,v:.6,rate:.9+a/200}),a===121&&play('suck',{v:.9,rate:1.5});
   else if(id==='tornado')play('gale',{...o,v:.6,rate:rr(.75,1.1)});else if(id==='tsunami')play('surge',{...o,v:.5,rate:1.6});else if(id==='train')real.trainrun||play('chug',{...o,v:.7,rate:rr(.95,1.05)}),play('thud',{...o,v:.35,rate:1.4});

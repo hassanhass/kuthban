@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
-FILES = {'index.html': 'text/html', 'style.css': 'text/css', **{f + '.js': 'text/javascript' for f in ('data', 'sound', 'samples', 'game', 'link', 'net', 'ui')}}
+FILES = {'index.html': 'text/html', 'style.css': 'text/css', **{f + '.js': 'text/javascript' for f in ('data', 'sound', 'samples', 'game', 'arsenal', 'brain', 'link', 'net', 'ui')}}
 LIMIT, SEATS, SILENCE = 16384, 6, 8  # أكبر رسالة، أكبر عدد في الغرفة، ثواني الصمت قبل اعتبار الجوال منقطعًا
 rooms, lock = {}, threading.Lock()
 

@@ -91,17 +91,20 @@ dialog .alt{background:#270a19;color:var(--cream)}
 #roster label{display:block;font-size:14px}
 #roster input{display:block;width:100%;height:44px;border:2px solid #b98a7c;border-radius:10px;background:#fff;color:#270a19;font:600 16px/1 "Readex Pro",Tahoma,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
 #roster input::placeholder{color:#8a6a62;font-weight:400}
-#bag{width:min(860px,calc(100vw - 24px));padding:0 18px 18px}
+#bag{width:min(960px,calc(100vw - 24px));padding:0 18px 18px}
 #bag header{position:sticky;top:0;z-index:1;background:var(--cream);padding:14px 0 8px}
 #btop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#btop h2{margin:0;font-size:30px}
 #kits{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-#kits button{min-height:40px;padding:0 12px;border-radius:10px;background:#ecd3bd;font-weight:600;font-size:14px;white-space:nowrap}#kits button[aria-pressed=true]{background:#270a19;color:var(--cream)}
+#kits button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;background:#ecd3bd;font-weight:600;font-size:14px;white-space:nowrap}#kits button[aria-pressed=true]{background:#270a19;color:var(--cream)}
 #bx{width:44px;height:44px;border-radius:10px;background:#270a19;color:var(--cream)}
 #picked{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}
 #picked>*{height:50px;border-radius:10px;display:grid;place-items:center}#picked button{background:var(--deck)}#picked span{border:2px dashed #b98a7c}#picked svg{width:36px;height:36px}
 #bag #bt{margin:6px 0 0;font-size:14px;line-height:1.4;min-height:1.4em}
-#bag h3{font:400 21px/1.2 Lalezar,Tahoma,sans-serif;margin:8px 0 5px}
-#bag .arm{color:var(--cream)}#bag .arm[aria-pressed=true]{background:var(--sun);color:#270a19}#bag .arm[aria-pressed=true] em{background:#270a19;color:var(--cream)}
+#tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px 0 2px;padding:3px 0}#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;min-height:40px;padding:0 12px;background:none;color:#270a19;border-radius:10px;border:2px solid #b98a7c;font-weight:600;font-size:15px;white-space:nowrap}#tabs button[aria-pressed=true]{background:#270a19;border-color:#270a19;color:var(--cream)}
+#tabs b{display:inline-block;min-width:19px;margin-inline-start:6px;border-radius:9px;background:var(--sun);color:#270a19;font-size:13px;line-height:19px;text-align:center}#tabs b:empty{display:none}
+#stock{min-height:230px}
+#bag .arm{color:var(--cream)}#bag .arm[aria-pressed=true]{background:#8a2444;box-shadow:inset 0 0 0 3px var(--sun)}
 .arm i{position:absolute;top:4px;inset-inline-start:4px;font-style:normal;font-size:11px;line-height:17px;padding:0 5px;border-radius:9px;background:#cf1f47;color:#fff}
 dialog :focus-visible{outline-color:#1590a0}
 /* land: قصير وعريض. on: نزال جارٍ. turned: هاتف عمودي نرسم له النزال بالعرض */
@@ -122,6 +125,8 @@ dialog :focus-visible{outline-color:#1590a0}
 .land #vault{inset:auto 12px 8px;max-height:calc(100% - 78px);padding-bottom:10px}.land #vault header{padding-block:4px}.land #vault .arm{min-height:64px;padding-block:5px 3px}
 .land dialog{padding:16px 20px;width:min(760px,calc(var(--w) - 32px));max-width:none;max-height:calc(var(--h) - 20px)}
 .land dialog dl{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);font-size:14px}.land dialog h2{font-size:30px;margin-bottom:4px}
+.land #tabs button{min-height:36px;padding:0 10px;font-size:14px}.land #tabs{margin:3px 0 0}.land #stock{min-height:0}
+.land #kits,.slim #kits{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;justify-content:start!important}
 .land #bag{width:calc(100vw - 24px);max-height:calc(100dvh - 12px);padding:0 14px 12px}.land #bag header{padding:8px 0 4px}.land #btop h2{font-size:24px}.land #btop{flex-wrap:nowrap}.land #btop h2{white-space:nowrap}.land #kits{gap:4px;justify-content:center}.land #kits button{padding:0 8px;font-size:13px}.land #bgo{padding-inline:16px;font-size:22px}.land #picked>*{height:42px}.land #picked svg{width:32px;height:32px}.land #bag #bt{font-size:13px;margin-top:4px}
 .slim #kits{order:9;flex-basis:100%}.slim #bag{padding-inline:12px}.slim #picked>*{height:40px}.slim #picked svg{width:28px;height:28px}.slim #btop h2{flex:1}.slim #bag .arm{font-size:13px}
 .turned dialog{inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
