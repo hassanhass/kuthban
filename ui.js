@@ -1,7 +1,7 @@
 /* كثبان: القوائم والتحكم والحلقة الرئيسية */
 let sayT=0,seen='';
 function say(s,ms=0,tip=false){if(dry)return;clearTimeout(sayT);const e=$('say');e.classList.toggle('tip',tip);if(tip){const b=document.createElement('span');b.textContent=s;e.replaceChildren(b)}else e.textContent=s;e.classList.toggle('on',!!s);if(s&&ms)sayT=setTimeout(()=>e.classList.remove('on'),ms)}
-function show(v){on=v;for(const d of['bag','names'])if($(d).open)$(d).close();$('menu').hidden=$('title').hidden=v;$('play').hidden=$('hud').hidden=!v;vault(false);seen='';layout();cue=turned}
+function show(v){on=v;for(const d of['bag','names','end'])if($(d).open)$(d).close();$('menu').hidden=$('title').hidden=v;$('play').hidden=$('hud').hidden=!v;vault(false);seen='';layout();cue=turned}
 
 /* ---------- القائمة ---------- */
 $('envs').innerHTML=[`<button data-e="-1" style="background:conic-gradient(from 40deg,#e2355b,#ffb02e,#5fae46,#1f93bd,#6a5be0,#e2355b)">عشوائي</button>`,...ENVS.map((e,i)=>`<button data-e="${i}" style="background:linear-gradient(${e.sky[0]},${e.sky[1]} 28%,${e.sky[2]} 54%,${e.edge[0]} 55%,${e.edge[1]} 62%,${e.bands[0]} 63%,${e.bands[3]})">${e.n}</button>`)].join('');
@@ -87,27 +87,72 @@ $('bagb').onclick=()=>{wake();packing([0])};$('bx').onclick=()=>$('bag').close()
 /* ---------- نافذة الاستراحة ---------- */
 const KEYS=touch?[['المشي والقفز','الأزرار أسفل يسار الشاشة'],['التصويب','اسحب إصبعك قرب يربوعك. لمسة زر التصويب درجة واحدة، والضغط المطوّل أسرع'],['الإطلاق','اضغط زر الإطلاق مطولًا ثم اترك'],['الأسلحة','المس السلاح أسفل الشاشة لتفتح حقيبتك'],['الساحة','اسحب بعيدًا عن يربوعك لتحريك المشهد']]
   :[['المشي','السهمان ← → أو A وD'],['القفز','Enter'],['التصويب','حرّك الفأرة، أو ↑ ↓ درجة درجة'],['الإطلاق','اضغط المسافة أو زر الفأرة مطولًا ثم اترك'],['الأسلحة','Q لفتح الحقيبة، والأرقام 1 إلى 9 لأسلحتها بالترتيب'],['الساحة','عجلة الفأرة للتقريب، والسحب بالزر الأيمن للتحريك']];
-$('dk').innerHTML=KEYS.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');const rules=$('dp').textContent;
-function ask(h,p){for(const k in keys)keys[k]=0;S.charging=false;const m=S.phase==='menu',o=S.phase==='over';$('dh').textContent=h||(m?'طريقة اللعب':net?'النزال مستمر':'استراحة');$('dp').textContent=p||rules;$('dk').hidden=!!h;$('back').hidden=o;$('again').hidden=m||(net&&!o);$('home').hidden=m;$('home').textContent=net?'غادر النزال':'القائمة';if(!$('help').open)$('help').showModal();$('help').scrollTop=0}
+$('dk').innerHTML=KEYS.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+function ask(){if(S.phase==='over')return finale();for(const k in keys)keys[k]=0;S.charging=false;const m=S.phase==='menu';$('dh').textContent=m?'طريقة اللعب':net?'النزال مستمر':'استراحة';$('again').hidden=m||!!net;$('home').hidden=m;$('home').textContent=net?'غادر النزال':'القائمة';if(!$('help').open)$('help').showModal();$('help').scrollTop=0}
 $('back').onclick=()=>$('help').close();
-$('again').onclick=()=>{if(net){if(net.gone)return $('dp').textContent='غادر الخصم. ارجع إلى القائمة لبدء نزال آخر.';say('');netStart()}else{say('');begin()}$('help').close()};
-$('home').onclick=()=>{toMenu();$('help').close()};$('help').addEventListener('close',()=>{if(S.phase==='over')toMenu()});
+$('again').onclick=()=>{say('');begin();$('help').close()};
+$('home').onclick=()=>{toMenu();$('help').close()};
 $('pause').onclick=()=>{wake();ask()};$('zoom').onclick=()=>{cam.far=!cam.far;cam.pan=null};
 const sndIcon=()=>$('snd').setAttribute('d',muted?'M17 9l5 6M22 9l-5 6':'M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11');
 $('mute').onclick=()=>{wake();setMute(!muted);sndIcon();try{localStorage.setItem('kuthban.mute',muted?'1':'0')}catch{}};
 $('turnb').onclick=()=>{upright=!upright;layout();try{localStorage.setItem('kuthban.upright',upright?'1':'0')}catch{}};addEventListener('resize',layout);
 document.addEventListener('click',e=>{if(on&&!$('help').open&&$('vault').hidden)e.target.closest?.('button')?.blur()});
 
+/* ---------- شاشة النهاية ---------- */
+/* الأسماء يكتبها اللاعبون، ومنهم الخصم، فتوضع نصًا لا HTML */
+const node=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+const counted=(n,[one,two,few,many])=>n===1?one:n===2?two:n+' '+(n%100>2&&n%100<11?few:many);
+const TURNS=['دور واحد','دورين','أدوار','دورًا'],FOES=['خصمًا','خصمين','خصوم','خصمًا'];
+/* يرسم يرابيع واقفة على لوحة صغيرة بالرسم نفسه المستخدم في الساحة */
+function pose(to,list,k){
+  const w=(56+48*(list.length-1))*k,h=52*k,was=cx,f=S.f;to.width=w*2;to.height=h*2;to.style.width=w+'px';cx=to.getContext('2d');cx.scale(2*k,2*k);S.f=20;
+  list.forEach((c,i)=>jerboa({id:c.id,t:c.t,hp:100,x:38+48*i,y:39,face:1,ground:true,mv:-99}));cx=was;S.f=f}
+function prize(title,pic,big,...lines){
+  const tile=node('div','tile'),text=node('div','',node('h3','',title));if(typeof pic==='string')tile.innerHTML=pic;else tile.append(pic);
+  if(big)text.append(node('p','big',node('b','',String(big)),' ضرر'));for(const l of lines)if(l)text.append(node('p','',...l));return node('section','prize',tile,text)}
+function chart(L,hit){
+  const n=L.hp.length,box=document.querySelector('#eg .plot'),full=Math.max(opt.size*100,...L.hp.flat()),X=i=>100-100*i/(n-1),Y=v=>100-100*v/full;$('eg').hidden=n<2;if(n<2)return;
+  document.querySelector('#eg .keys').replaceChildren(...TEAMS.map((T,t)=>node('li','t'+t,T.n)));
+  const line=t=>`<polyline class="t${t}" points="${L.hp.map((p,i)=>X(i).toFixed(2)+','+Y(p[t]).toFixed(2)).join(' ')}"/>`,end=L.hp[n-1],near=Math.abs(Y(end[0])-Y(end[1]));
+  const area=node('div','area');area.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${line(0)}${line(1)}</svg>`;
+  const at=(e,x,y)=>{if(x!==null)e.style.left=x+'%';if(y!==null)e.style.top=y+'%';return e};
+  end.forEach((v,t)=>{area.append(at(node('i','dot t'+t),0,Y(v)));if(t&&near<1)return;const b=at(node('b','val',String(v)),null,Y(v));if(near<18&&near>=1)b.classList.add(v>end[1-t]?'over':'under');area.append(b)});
+  area.append(at(node('span','tick',String(full)),null,0),at(node('span','tick','0'),null,100));
+  const first=node('span','from','البداية'),last=node('span','to','النهاية'),hi=hit?hit.turn-L.from:-1;area.append(first,last);
+  if(hi>0&&hi<n){const m=at(node('span','mark'),X(hi),null);m.innerHTML=icon(ARM[hit.arm]);area.append(m);first.hidden=X(hi)>76;last.hidden=X(hi)<24}
+  const cross=node('i','cross'),tip=node('div','tip');cross.hidden=tip.hidden=true;area.append(cross,tip);
+  const cols=node('div','cols',...L.hp.map((_,i)=>{const c=node('i','');c.style.flexGrow=i&&i<n-1?2:1;c.onpointerenter=c.onpointerdown=()=>read(i);return c}));area.append(cols);
+  let now=-1;const read=i=>{now=i;const x=X(i),p=L.hp[i];cross.hidden=tip.hidden=i<0;if(i<0)return;at(cross,x,null);at(tip,x,null);tip.style.transform=`translateX(${-x}%)`;
+    tip.replaceChildren(node('span','',i+L.from?'بعد الدور '+(i+L.from):'البداية'),...TEAMS.map((T,t)=>node('span','t'+t,node('b','',String(p[t])),' '+T.n)));if(i===hi)tip.append(node('span','','أفضل ضربة'))};
+  area.onpointerleave=box.onblur=()=>read(-1);box.onkeydown=e=>{const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(!d)return;e.preventDefault();read(now<0?(d>0?0:n-1):clamp(now+d,0,n-1))};
+  box.setAttribute('aria-label',`صحة الفريقين بعد كل دور. في النهاية: ${TEAMS.map((T,t)=>T.n+' '+end[t]).join('، ')}. استخدم السهمين للتنقل بين الأدوار.`);box.replaceChildren(area)}
+function finale(){
+  if($('end').open)return;for(const k in keys)keys[k]=0;S.charging=false;if($('help').open)$('help').close();
+  const{t,w,mine}=S.win,L=S.log,hit=L.hit&&S.chars[L.hit.by]&&L.hit,rank=[...S.chars].sort((a,b)=>L.d[b.id]-L.d[a.id]||L.k[b.id]-L.k[a.id]),best=rank[0],most=Math.max(1,L.d[best.id]),name=c=>node('bdi','',c.n);
+  $('eb').dataset.t=t;$('eh').textContent=w;$('ep').textContent=`${E.n}، بعد ${counted(S.turn,TURNS)}`;$('er').firstElementChild.textContent='ضرر كل يربوع لخصومه'+(L.from?` منذ الدور ${L.from}`:'');
+  const stay=alive(t);$('ec').hidden=t<0||!stay.length;if(!$('ec').hidden)pose($('ec'),stay,1.5);
+  const face=node('canvas','');pose(face,[best],1.4);
+  $('ea').replaceChildren(
+    hit?prize('أفضل ضربة',icon(ARM[hit.arm]),hit.d,[name(S.chars[hit.by]),' بسلاح ',node('b','',ARM[hit.arm].n)],[`في الدور ${hit.turn}`+(hit.k?`، وأسقطت ${counted(hit.k,FOES)}`:'')]):prize('أفضل ضربة',icon(ARM.bolt),0,['لم تصب أي ضربة خصمًا.']),
+    L.d[best.id]?prize('أكثر يربوع أذى',face,L.d[best.id],[name(best),' من الفريق ',TEAMS[best.t].n],L.k[best.id]&&[`أسقط ${counted(L.k[best.id],FOES)}`]):prize('أكثر يربوع أذى',face,0,['لم يؤذِ أحد خصمه.']));
+  chart(L,hit);
+  document.querySelector('#er .ranks').replaceChildren(...[0,1].map(q=>{const tb=node('table','t'+q);tb.createCaption().append(TEAMS[q].n+(q===mine?' (فريقك)':''));
+    for(const c of rank.filter(c=>c.t===q)){const d=L.d[c.id],bar=node('i','');bar.style.width=`calc((100% - 38px)*${(d/most).toFixed(3)})`;const th=node('th','',name(c));if(L.k[c.id])th.append(node('small','',`أسقط ${counted(L.k[c.id],FOES)}`));th.scope='row';
+      tb.append(node('tr','',th,node('td','',node('span','',bar,node('b','',String(d))))))}return tb}));
+  $('leave').textContent=net?'غادر النزال':'القائمة';$('en').textContent='';$('end').showModal();$('end').scrollTop=0}
+$('more').onclick=()=>{if(net?.gone)return $('en').textContent='غادر الخصم. ارجع إلى القائمة لبدء نزال آخر.';say('');net?netStart():begin()};
+$('leave').onclick=()=>toMenu();$('end').addEventListener('close',()=>{if(S.phase==='over')toMenu()});
+
 /* ---------- لوحة المفاتيح والأزرار ---------- */
 const held={},act=(k,v)=>{if(k==='fire')v?press():release();else if(k==='jump'){if(v&&(S.phase==='aim'||S.phase==='retreat')&&!S.charging&&!me().dig)jump(me())}else if(v){keys[k]=1;held[k]=performance.now()}else{const at=held[k],l=70-(performance.now()-at);l>0?setTimeout(()=>{if(held[k]===at)keys[k]=0},l):keys[k]=0}};
 const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Enter:'jump',Space:'fire'};
 addEventListener('keydown',e=>{
-  if($('help').open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input'))return;if(e.code==='KeyM')return $('mute').click();if(!on)return;
+  if($('help').open||$('end').open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input'))return;if(e.code==='KeyM')return $('mute').click();if(!on)return;
   if(!$('vault').hidden){if(e.code==='Escape'||e.code==='KeyQ'){e.preventDefault();vault(false)}return}
   if(e.code==='KeyQ'){e.preventDefault();wake();return vault(true)}
   if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();return ask()}if(e.code==='KeyZ')return $('zoom').click();
   const k=MAP[e.code];if(k){e.preventDefault();if(!e.repeat&&human()&&me()){wake();act(k,true)}}else if(/^(Digit|Numpad)[1-9]$/.test(e.code))pick(owned()[e.code.at(-1)-1]?.id)});
-addEventListener('keyup',e=>{const k=MAP[e.code];if(!k||!on||$('help').open||!$('vault').hidden)return;e.preventDefault();if(k!=='jump'&&(human()||k!=='fire'))act(k,false)});
+addEventListener('keyup',e=>{const k=MAP[e.code];if(!k||!on||$('help').open||$('end').open||!$('vault').hidden)return;e.preventDefault();if(k!=='jump'&&(human()||k!=='fire'))act(k,false)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(human())S.charging=false});
 document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.h;b.onpointerdown=e=>{e.preventDefault();wake();try{b.setPointerCapture(e.pointerId)}catch{}if(human()&&me())act(k,true)};b.onpointerup=b.onpointercancel=()=>{if(k!=='jump'&&human())act(k,false)};b.oncontextmenu=e=>e.preventDefault()});
 

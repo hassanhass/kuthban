@@ -2,7 +2,7 @@
    تغييرات الأرض قائمة مرقّمة: كل طرف يعلن كم وصله منها، فيُعاد إرسال الناقص تلقائيًا. */
 const PH=['menu','ready','aim','retreat','settle','over'],PK=['water','sack','mine','hour'];
 /* رقم النسخة يتغير كلما تغيرت الأسلحة أو شكل الرسالة، فلا يلتقي جهازان بنسختين مختلفتين */
-const NETV=3,FLAGS=[['dead',1],['ground',2],['ice',4],['sh',8],['knock',16],['root',64],['diz',128],['hex',256],['th',512],['wing',1024],['chute',2048]];
+const NETV=4,FLAGS=[['dead',1],['ground',2],['ice',4],['sh',8],['knock',16],['root',64],['diz',128],['hex',256],['th',512],['wing',1024],['chute',2048]];
 const few=n=>n>50?'z':Math.min(34,n|0).toString(36),many=s=>s==='z'?99:parseInt(s,36)||0;
 const num=(v,a,b,d=0)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 const netSay=s=>{$('netmsg').textContent=s};
@@ -43,7 +43,7 @@ function netGet(g){
   if(gen>net.gen||(gen===net.gen&&gen>0&&sd!==S.seed&&g.t<net.t)){
     if(!g.s||!Array.isArray(g.s.ch))return;
     net.gen=gen;net.rev=-1;net.ack=0;opt.size=num(g.z,2,4,3)|0;
-    Object.assign(S,{shots:[],parts:[],picks:[],cairns:[],carves:[],wl:760,charging:false,best:0,turn:-1,ai:null,phase:'ready',last:[0,0]});build(sd,num(g.ev,0,ENVS.length-1)|0);
+    Object.assign(S,{shots:[],parts:[],picks:[],cairns:[],carves:[],wl:760,charging:false,log:blank(),turn:-1,ai:null,phase:'ready',last:[0,0]});build(sd,num(g.ev,0,ENVS.length-1)|0);
     S.chars=g.s.ch.slice(0,8).map((c,i)=>born(i,c[6]?1:0,num(c[0],-200,W+200),num(c[1],-900,H+200),c[2]<0?-1:1));
     if($('help').open)$('help').close();show(true);
   }
@@ -55,23 +55,28 @@ function netGet(g){
   if(g.s&&num(g.r,0,1e9)>net.rev){net.rev=g.r;net.s=g.s;net.cn=num(g.cn,0,1e6);netState(g.s)}
   net.ok=S.carves.length>=net.cn;
 }
+/* السجل يسافر مع الحالة، فيكمله كل طرف في دوره. صحة الفريقين رقمان لكل فريق بالأساس 36 */
+const logOut=L=>[L.d.slice(0,S.chars.length),L.k.slice(0,S.chars.length),L.hit?[L.hit.by,ARM[L.hit.arm].k,L.hit.d,L.hit.k,L.hit.turn]:0,L.hp.slice(0,99).map(p=>p.map(v=>Math.min(1295,v).toString(36).padStart(2,'0')).join('')).join('')];
+function logIn(v){const L=blank();if(!Array.isArray(v))return L;const list=(a,m)=>L.d.map((_,i)=>num(a?.[i],0,m)|0);L.d=list(v[0],9999);L.k=list(v[1],8);
+  const h=v[2];if(Array.isArray(h))L.hit={by:num(h[0],0,S.chars.length-1)|0,arm:ARMS[num(h[1],0,ARMS.length-1)|0].id,d:num(h[2],0,9999)|0,k:num(h[3],0,8)|0,turn:num(h[4],0,9999)|0};
+  const s=String(v[3]).slice(0,396),n=i=>parseInt(s.slice(i,i+2),36)||0;for(let i=0;i+4<=s.length;i+=4)L.hp.push([n(i),n(i+2)]);return L}
 function netShot(){
-  const i=Math.round;return{p:PH.indexOf(S.phase),t:S.t|0,ti:S.time|0,ac:S.act,cu:S.cur,tn:S.turn,w:S.wind,l:i(S.wl),ar:ARM[S.arm].k,cg:S.charging?1:0,pw:i((S.p||0)*100),bs:S.best,la:S.last.map(v=>+v.toFixed(2)),ix:S.idx,
+  const i=Math.round;return{p:PH.indexOf(S.phase),t:S.t|0,ti:S.time|0,ac:S.act,cu:S.cur,tn:S.turn,w:S.wind,l:i(S.wl),ar:ARM[S.arm].k,cg:S.charging?1:0,pw:i((S.p||0)*100),lg:logOut(S.log),la:S.last.map(v=>+v.toFixed(2)),ix:S.idx,
    am:S.ammo.map(m=>ARMS.map(a=>few(m[a.id])).join('')),
-   ch:S.chars.map(c=>[i(c.x),i(c.y),c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,c.psn|0]),
+   ch:S.chars.map(c=>[i(c.x),i(c.y),c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1)]),
    sh:S.shots.filter(q=>!(q.wait>0)).slice(0,34).map(q=>[ARM[q.id].k,i(q.x),i(q.y),i(q.vx*10),i(q.vy*10),q.age]),
-   pk:S.picks.slice(0,12).map(p=>[i(p.x),i(p.y),Math.max(0,PK.indexOf(p.k)),p.on?1:0,p.due|0])}}
+   pk:S.picks.slice(0,12).map(p=>[i(p.x),i(p.y),Math.max(0,PK.indexOf(p.k)),p.on?1:0,p.due|0,(p.by??-1)+1])}}
 function netState(s){
   const was=S.phase,tn=S.turn,cur=S.cur;
-  S.phase=PH[num(s.p,1,5,1)|0];S.t=num(s.t,0,9999);S.time=num(s.ti,0,9999);S.act=s.ac===null?null:num(s.ac,0,7)|0;S.cur=s.cu===1?1:0;S.turn=num(s.tn,0,9999)|0;S.wind=num(s.w,-3,3);S.wl=num(s.l,-500,900,760);S.arm=ARMS[num(s.ar,0,ARMS.length-1)|0].id;S.charging=!!s.cg;S.p=num(s.pw,0,100)/100;S.best=num(s.bs,0,999)|0;
+  S.phase=PH[num(s.p,1,5,1)|0];S.t=num(s.t,0,9999);S.time=num(s.ti,0,9999);S.act=s.ac===null?null:num(s.ac,0,7)|0;S.cur=s.cu===1?1:0;S.turn=num(s.tn,0,9999)|0;S.wind=num(s.w,-3,3);S.wl=num(s.l,-500,900,760);S.arm=ARMS[num(s.ar,0,ARMS.length-1)|0].id;S.charging=!!s.cg;S.p=num(s.pw,0,100)/100;S.log=logIn(s.lg);
   if(Array.isArray(s.la))S.last=s.la.slice(0,2).map(v=>num(v,0,1));if(Array.isArray(s.ix))S.idx=s.ix.slice(0,2).map(v=>num(v,-1,7)|0);
   if(Array.isArray(s.am))S.ammo=s.am.slice(0,2).map(m=>Object.fromEntries(ARMS.map((a,i)=>[a.id,many(String(m)[i]||'0')])));
   if(Array.isArray(s.ch))s.ch.slice(0,S.chars.length).forEach((v,i)=>{const c=S.chars[i],f=v[5]|0,hp=num(v[4],0,999)|0;c.tx=num(v[0],-300,W+300);c.ty=num(v[1],-2000,H+400);c.face=v[2]<0?-1:1;c.el=num(v[3],-160,160)/100;
-    if(tn>=0&&hp<c.hp&&!(f&1&&c.ty>S.wl))ouch(c,c.hp-hp);c.hp=hp;for(const[k,b]of FLAGS)if(k!=='dead')c[k]=f&b?1:0;c.walk=!!(f&32);c.psn=num(v[7],0,9)|0;if(c.wing)c.dig=9;else if(c.dig)c.dig=0;
+    if(tn>=0&&hp<c.hp&&!(f&1&&c.ty>S.wl))ouch(c,c.hp-hp);c.hp=hp;for(const[k,b]of FLAGS)if(k!=='dead')c[k]=f&b?1:0;c.walk=!!(f&32);{const n=num(v[7],0,99)|0;c.psn=n%10;c.pb=(n/10|0)-1}if(c.wing)c.dig=9;else if(c.dig)c.dig=0;
     if(f&1&&!c.dead){c.dead=true;if(tn>=0){if(c.ty>S.wl){puff(c.tx,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.tx));say('سقط '+c.n+' '+E.fall,1500)}else{c.y=c.ty;c.x=c.tx;gone(c)}}}
     if(tn<0){c.x=c.tx;c.y=c.ty}});
   const old=S.shots;S.shots=Array.isArray(s.sh)?s.sh.slice(0,40).map(v=>{const A=ALL[num(v[0],0,ALL.length-1)|0],vx=num(v[3],-400,400)/10,vy=num(v[4],-400,400)/10,q=make(A.id,num(v[1],-900,W+900),num(v[2],-3000,H+300),vx,vy);q.age=num(v[5],0,9999)|0;q.hit=[];q.ttl=200;if(q.age<(q.id==='photon'?6:45)&&!A.kid&&!/2$/.test(A.id)&&!old.some(o=>o.id===q.id&&(q.id!=='photon'||o.age<6)))SFX.launch(A.like||q.id);return q}):[];
-  S.picks=Array.isArray(s.pk)?s.pk.slice(0,12).map(v=>({x:num(v[0],0,W),y:num(v[1],-900,H),k:PK[num(v[2],0,3)|0],on:v[3]?1:0,arm:0,due:num(v[4],0,9999)|0})):[];
+  S.picks=Array.isArray(s.pk)?s.pk.slice(0,12).map(v=>({x:num(v[0],0,W),y:num(v[1],-900,H),k:PK[num(v[2],0,3)|0],on:v[3]?1:0,arm:0,due:num(v[4],0,9999)|0,by:(num(v[5],0,8)|0)-1})):[];
   if(S.phase==='over'){if(was!=='over'){const a=alive(0).length,b=alive(1).length;over(a?b?-1:0:b?1:-1)}return}
   if(S.turn!==tn||S.cur!==cur){for(const k in keys)keys[k]=0;cam.pan=null;S.ai=null;S.rest=REST;S.tilt=0;SFX.turn();say((cue?'أدر الجوال أفقيًا. ':'')+whose(),cue?2800:1900);cue=false}
   if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=c.jam=c.dig=c.wing=0;c.ground=false;c.mv=-99}S.shots=[];S.charging=false;S.calm=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}

@@ -34,7 +34,7 @@ Object.assign(MOVERS,{
   else if(tread(q,f*4.4,6)==='wall'){q.j=(q.j|0)+1;q.u=-7.6*up()}
   return gone2(q)},
  scorp2(q){
-  const a=++q.age,[t,d]=closest(q,prey(q));if(!t||a>330||q.y>S.wl)return true;if(d<21){hurt(t,ARM.scorp.D);t.psn=3;shove(t,0,-3);mark(t.x,t.y,6,6,1);return true}
+  const a=++q.age,[t,d]=closest(q,prey(q));if(!t||a>330||q.y>S.wl)return true;if(d<21){hurt(t,ARM.scorp.D);t.psn=3;t.pb=q.by;shove(t,0,-3);mark(t.x,t.y,6,6,1);return true}
   /* في الهواء يسقط، ثم يلتصق بأول سطح ويتبعه */
   if(!near(q.x,q.y,7)){q.fall=Math.min((q.fall||0)+GR,8);for(let k=0;k<q.fall&&!near(q.x,q.y,5);k++)q.y++;return gone2(q)}
   q.fall=0;q.w??=t.x>q.x?1:-1;for(let i=0;i<3;i++){const[m,n]=normal(q.x,q.y,9);q.x-=n*q.w;q.y+=m*q.w;for(let k=0;k<6&&solid(q.x,q.y);k++){q.x+=m;q.y+=n}for(let k=0;k<4&&!near(q.x,q.y,4);k++){q.x-=m;q.y-=n}}
@@ -63,7 +63,7 @@ Object.assign(MOVERS,{
   const a=++q.age;if(a===1)q.y-=22;if(a%34===20){carve(q.x,q.y,135,14,3);for(const c of alive()){const dx=c.x-q.x,dy=c.y-q.y,d=Math.hypot(dx,dy)||1;if(d>150)continue;shove(c,dx/d*4.6,dy/d*3-3);hurt(c,24*(1-d/260))}}return a>140},
  gas2(q){
   const a=++q.age;q.x+=S.wind*.9+q.d*.35;const y=ground(q.x)-34;q.y+=clamp(y-q.y,-1.2,1.2);
-  for(const c of alive())if(Math.hypot(c.x-q.x,c.y-q.y)<72&&gap(c,'gas',56)){c.psn=3;hurt(c,ARM.gas.D*.3)}
+  for(const c of alive())if(Math.hypot(c.x-q.x,c.y-q.y)<72&&gap(c,'gas',56)){c.psn=3;c.pb=q.by;hurt(c,ARM.gas.D*.3)}
   return a>230},
  bee(q){
   const a=++q.age;if(a>330||q.y>S.wl)return true;if(a<18){q.vy+=.1;if(!solid(q.x+q.vx,q.y+q.vy)){q.x+=q.vx;q.y+=q.vy}else q.vy=-2;return}
@@ -126,7 +126,7 @@ Object.assign(MOVERS,{
 const TICK={split(q){if(q.age%20||(q.g|0)>=ARM.split.split)return;q.g=(q.g|0)+1;const v=Math.hypot(q.vx,q.vy),h=Math.atan2(q.vy,q.vx),z=.2/q.g;S.shots.push(Object.assign(make('split',q.x,q.y,Math.cos(h+z)*v,Math.sin(h+z)*v,q.by,q.tm),{age:q.age,g:q.g}));q.vx=Math.cos(h-z)*v;q.vy=Math.sin(h-z)*v;SFX.tick()}};
 const LAND={
  boomer(q){puff(q.x,q.y,6,'#c9803f',2)},
- hour(q){let y=q.y;for(let k=0;k<20&&solid(q.x,y+8);k++)y--;S.picks.push({x:clamp(q.x,4,W-4)|0,y:y|0,k:'hour',due:S.turn+1});SFX.plant();say('ستنفجر الساعة في نهاية دور الخصم',1800)},
+ hour(q){let y=q.y;for(let k=0;k<20&&solid(q.x,y+8);k++)y--;S.picks.push({x:clamp(q.x,4,W-4)|0,y:y|0,k:'hour',due:S.turn+1,by:q.by});SFX.plant();say('ستنفجر الساعة في نهاية دور الخصم',1800)},
  stake(q){const v=Math.hypot(q.vx,q.vy)||1,a=q.vx/v,b=q.vy/v,[o,d]=closest(q,alive().filter(c=>c.id!==q.by||q.age>14));if(o&&d<24){shove(o,a*4,b*3-3);hurt(o,ARM.stake.D);mark(q.x,q.y,6,0,4)}else{carve(q.x+a*8,q.y+b*8,5,15,q.x-a*34,q.y-b*34);lift()}},
  dice(q){const n=1+rnd(6)|0;S.parts.push({k:'txt',x:q.x,y:q.y-40,vx:0,vy:-.6,l:100,m:100,s:'🎲 '+n,c:'#ffd147'});boom(q.x,q.y,{R:24+n*16,D:24+n*12})},
  genie(q){
@@ -184,7 +184,7 @@ const TAP={
  acidrain(c,x){const d=x<c.x?-1:1;push(c,'acidrain',{x:x-d*185,y:ground(x),d})},
  pit(c,x){const y=ground(x);for(const o of alive())if(Math.abs(o.x-x)<44&&Math.abs(o.y-y)<60){o.ground=false;hurt(o,ARM.pit.D)}carve(x,y-6,34,8,x,Math.min(y+190,RULES.bed))},
  pillar(c,x){const y=ground(x);carve(x,y+20,22,15,x,y-100);lift(-4)},
- minefield(c,x){for(let i=0;i<4;i++){const u=clamp(x+(i-1.5)*58+rnd(12,-12),8,W-8)|0;S.picks.push({x:u,y:Math.max(above(u)+10,ground(u)-170)|0,k:'mine',arm:100,due:1})}}};
+ minefield(c,x){for(let i=0;i<4;i++){const u=clamp(x+(i-1.5)*58+rnd(12,-12),8,W-8)|0;S.picks.push({x:u,y:Math.max(above(u)+10,ground(u)-170)|0,k:'mine',arm:100,due:1,by:c.id})}}};
 
 /* ---------- الإشارات: نوع 16 ---------- */
 function signal([x,y,s,,x2,y2]){

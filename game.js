@@ -1,5 +1,5 @@
 /* كثبان: الساحة والفيزياء والأدوار والرسم */
-const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+const $=id=>document.getElementById(id),cv=$('cv');let cx=cv.getContext('2d');
 let lastZap=0;/* لا يومض البرق الشاشة أكثر من مرة في الثانية تقريبًا */
 const R=10,calmMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a=1,b=0)=>b+Math.random()*(a-b);
@@ -102,7 +102,7 @@ function puff(x,y,n,c,s){if(!dry)for(let i=0;i<n&&S.parts.length<CAP;i++){const 
 /* ---------- النزال ---------- */
 const pickEnv=()=>opt.env<0?Math.random()*ENVS.length|0:opt.env%ENVS.length;
 function fresh(){
-  Object.assign(S,{carves:[],shots:[],parts:[],picks:[],cairns:[],wl:760,turn:0,cur:1,idx:[-1,-1],last:[0,0],wind:0,best:0,time:0,charging:false,hold:false,arm:'bolt',act:null,ai:null});
+  Object.assign(S,{carves:[],shots:[],parts:[],picks:[],cairns:[],wl:760,turn:0,cur:1,idx:[-1,-1],last:[0,0],wind:0,time:0,charging:false,hold:false,arm:'bolt',act:null,ai:null,log:blank()});
   build(Math.random()*1e9|0,pickEnv());S.ammo=[0,1].map(t=>loadout(bagOf(t)));
   const n=opt.size*2,spots=[];
   for(let k=0;k<n;k++){let best=null;for(let q=0;q<70;q++){const x=80+(W-160)*(k+rnd(.94,.06))/n|0,y=surf(x);if(y>S.wl-40)continue;const sl=Math.abs(surf(x-9)-surf(x+9)),nr=Math.min(...spots.map(s=>Math.abs(s.x-x)),200),sc=nr-sl*6;if(!best||sc>best.sc)best={x,y,sc}}
@@ -119,24 +119,24 @@ const tidy=s=>typeof s==='string'?[...s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').repl
 const called=(t,i)=>((net?(t===net.t?names[0]:net.nm):names[t])?.[i]||'').trim()||TEAMS[t].names[i];
 const rename=()=>S.chars.forEach(c=>c.n=called(c.t,c.id>>1));
 const born=(id,t,x,y,face)=>({id,t,n:called(t,id>>1),hp:100,x,y,vx:0,vy:0,face,el:.6,ground:false,mv:-99});
-function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,best:S.best,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,hp,x,y,face,el,dead,ice,sh,psn,root,diz,hex,th})=>({id,t,n,hp,x:Math.round(x),y:Math.floor(y),face,el,dead,ice,sh,psn,root,diz,hex,th}))}))}
+function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th})=>({id,t,n,hp,x:Math.round(x),y:Math.floor(y),face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
 function store(){if(net)return;saved=S.phase==='over'?null:pack();try{saved?localStorage.setItem('kuthban.save',JSON.stringify(saved)):localStorage.removeItem('kuthban.save')}catch{}}
 function unpack(d){
-  Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[]});build(d.seed,d.env|0);
+  Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[],log:d.log?.d?d.log:blank(d.turn)});build(d.seed,d.env|0);
   for(const c of d.carves){S.carves.push(c);cut(c,false)}
-  for(const k of['wl','turn','cur','idx','last','wind','best','act','ammo','picks','cairns'])S[k]=d[k];
+  for(const k of['wl','turn','cur','idx','last','wind','act','ammo','picks','cairns'])S[k]=d[k];
   for(const a of S.ammo)for(const w of ARMS)a[w.id]??=0;
   S.chars=d.chars.map(c=>({...c,vx:0,vy:0,ground:false,mv:-99}));show(true);ready();
 }
 function begin(){fresh();show(true);turn()}
 function toMenu(){if(net)netLeave();S.phase='menu';S.act=null;S.shots=[];S.charging=false;S.hold=false;show(false);say('');menuState()}
 function turn(note=''){
-  const a=alive(0).length,b=alive(1).length;if(!a||!b)return over(a?0:b?1:-1);
+  closeTurn();const a=alive(0).length,b=alive(1).length;if(!a||!b)return over(a?0:b?1:-1);
   if(net)net.fin=true;
   const was=me();if(was)was.root=was.diz=0;S.hot=0;
   S.turn++;S.cur=1-S.cur;const mine=S.chars.filter(c=>c.t===S.cur);let k=S.idx[S.cur],c=null;
   /* السمّ يؤلم في بداية كل دور للفريق، ولا يقتل */
-  for(const o of mine)if(o.psn&&!o.dead){const d=Math.min(8,o.hp-1);o.psn--;if(d>0){o.hp-=d;ouch(o,d)}}
+  for(const o of mine)if(o.psn&&!o.dead){const d=Math.min(8,o.hp-1);o.psn--;if(d>0){o.hp-=d;ouch(o,d);if(S.chars[o.pb]&&S.chars[o.pb].t!==o.t)S.log.d[o.pb]+=d}}
   for(let i=0;i<mine.length;i++){k=(k+1)%mine.length;const o=mine[k];if(o.dead)continue;if(o.ice){o.ice=0;note+=o.n+' متجمد. ';continue}c=o;break}
   S.idx[S.cur]=k;if(!c)return turn(note);
   S.act=c.id;S.wind=clamp(Math.round(rnd(1,-1)*E.wind*10)/10,-2,2);S.arm='bolt';
@@ -149,12 +149,26 @@ function ready(note=''){if(cue){cue=false;note='أدر الجوال أفقيًا
 const REST=20*60,resting=()=>human()&&!$('vault').hidden&&(!net&&opt.mode==='cpu'||S.rest-->0);
 const whose=()=>(net?(net.t===S.cur?'دورك: ':'دور الخصم: '):'دور ')+(me()?.n??'')+(S.turn===1?'. طلقة الافتتاح بنصف الضرر':'');
 function over(t){
-  S.phase='over';S.act=null;if(net)net.fin=true;store();const mine=net?net.t:opt.mode==='cpu'?0:-1,w=t<0?'تعادل':mine<0?'فاز الفريق '+TEAMS[t].n:t===mine?'فزت بالنزال!':'خسرت هذا النزال';say(w,9e5);
-  mine>=0&&t!==mine&&t>=0?SFX.lose():SFX.win();setTimeout(()=>S.phase==='over'&&ask(w,`انتهى النزال في ${S.turn} دورًا.`+(S.best?` أقوى إصابة: ${S.best} نقطة.`:'')),1700);
+  S.phase='over';S.act=null;if(net)net.fin=true;store();const mine=net?net.t:opt.mode==='cpu'?0:-1,w=t<0?'تعادل':mine<0?'فاز الفريق '+TEAMS[t].n:t===mine?'فزت بالنزال!':'خسرت هذا النزال';S.win={t,w,mine};say(w,9e5);
+  mine>=0&&t!==mine&&t>=0?SFX.lose():SFX.win();setTimeout(()=>S.phase==='over'&&finale(),1700);
 }
+/* ---------- سجل النزال لشاشة النهاية ---------- */
+/* d: ضرر كل يربوع لخصومه، k: من أسقطهم، hp: صحة الفريقين بعد كل دور ابتداءً من الدور from، hit: أفضل ضربة.
+   ضربة: كل ما ألحقه يربوع بسلاح واحد في دور واحد. من يسقط خارج الساحة تُحسب صحته الباقية لمن دفعه */
+const blank=(from=0)=>{strikes={};return{d:Array(8).fill(0),k:Array(8).fill(0),hp:[],hit:null,from}};
+let strikes={},deed=null;/* deed: لغم أو ساعة رملية من دور سابق، فالضرر لمن زرعه لا لصاحب الدور */
+const culprit=()=>deed||{by:S.act??-1,arm:S.used};
+function credit(c,d,src=culprit()){
+  if(dry)return;const{by,arm}=src,f=S.chars[by];c.hb=src;c.ht=S.turn;if(!f||f.t===c.t)return null;
+  S.log.d[by]+=d;const s=strikes[by+'|'+arm]??={by,arm,d:0,k:0};s.d+=d;return s}
+function fell(c){
+  if(dry)return;const src=c.ht===S.turn?c.hb:S.used&&(S.phase==='retreat'||S.phase==='settle')?culprit():null,s=src&&credit(c,c.hp,src);if(s){s.k++;S.log.k[s.by]++}}
+function closeTurn(){
+  const L=S.log;for(const s of Object.values(strikes))if(s.arm&&(!L.hit||s.d>L.hit.d))L.hit={...s,turn:S.turn};strikes={};S.used=null;
+  L.hp.push([0,1].map(t=>alive(t).reduce((n,c)=>n+c.hp,0)))}
 function ouch(c,d){if(dry)return;c.shk=30;S.parts.push({k:'txt',x:c.x,y:c.y-34,vx:0,vy:-.55,l:75,m:75,s:'-'+d,c:'#fff'});SFX.hurt(d,pan(c.x))}
-function hurt(c,d,raw){
-  if(d<1||c.dead)return;if(!raw){d*=RULES.dmg*(S.turn===1?RULES.open:1)*(S.hot?1.5:1);if(c.hex){c.hex=0;d*=2}const f=me();if(c.th&&f&&!f.dead&&S.cur!==c.t){c.th=0;d*=.5;hurt(f,d,1);SFX.block()}}if(c.sh){c.sh=0;d*=.3;SFX.block()}d=Math.max(1,Math.round(d));S.best=Math.max(S.best,d);c.hp=Math.max(0,c.hp-d);ouch(c,d);
+function hurt(c,d,raw,src){
+  if(d<1||c.dead)return;if(!raw){d*=RULES.dmg*(S.turn===1?RULES.open:1)*(S.hot?1.5:1);if(c.hex){c.hex=0;d*=2}const f=me();if(c.th&&f&&!f.dead&&S.cur!==c.t){c.th=0;d*=.5;hurt(f,d,1,{by:c.id,arm:'thorns'});SFX.block()}}if(c.sh){c.sh=0;d*=.3;SFX.block()}d=Math.max(1,Math.round(d));credit(c,Math.min(d,c.hp),src);c.hp=Math.max(0,c.hp-d);ouch(c,d);
   if(c.id===S.act&&(S.phase==='aim'||S.phase==='retreat'))settle();
 }
 function settle(){S.phase='settle';S.calm=0;S.charging=false}
@@ -164,9 +178,9 @@ function boom(x,y,A,skip,kind=0){
   carve(x,y,A.R,A.soft?14:A.ice?7:A.fx||kind,A.fx===12?rnd(8)|0:A.tag==='root'?1:A.tag?2:A.pal||0);
   for(const c of alive()){if(c===skip)continue;const d=Math.hypot(c.x-x,c.y-y),k=falloff(d,A);if(!k)continue;const u=d||1,s=(2.5+7.5*k)*RULES.push;
     c.vx+=(c.x-x)/u*s;c.vy+=(c.y-y)/u*s-2.2;c.ground=false;c.knock=true;c.dig=0;c.chute=0;if(A.ice)c.ice=1;if(A.tag)c[A.tag]=1;hurt(c,A.D*k)}
-  S.picks=S.picks.filter(p=>p.k==='mine'||p.k==='hour'||Math.hypot(p.x-x,p.y-y)>A.R+8);for(const p of S.picks)if(p.k==='mine'&&Math.hypot(p.x-x,p.y-y)<A.R+8)p.arm=-1;
+  S.picks=S.picks.filter(p=>p.k==='mine'||p.k==='hour'||Math.hypot(p.x-x,p.y-y)>A.R+8);for(const p of S.picks)if(p.k==='mine'&&Math.hypot(p.x-x,p.y-y)<A.R+8){p.arm=-1;p.src=deed}
 }
-function drown(c){c.dead=true;c.hp=0;puff(c.x,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.x));say('سقط '+c.n+' '+E.fall,1500);if(c.id===S.act&&S.phase!=='settle')settle()}
+function drown(c){fell(c);c.dead=true;c.hp=0;puff(c.x,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.x));say('سقط '+c.n+' '+E.fall,1500);if(c.id===S.act&&S.phase!=='settle')settle()}
 
 /* ---------- الحركة ---------- */
 function walk(c,d){
@@ -280,7 +294,7 @@ const MOVERS={
 function hatch(q,A){const k=A.kids,n0=S.shots.length;for(let i=0;i<k.n;i++){if(k.rad){const a=i/k.n*TAU+rnd(.2,-.2),v=k.rad*rnd(1,.65),s=make(k.id,q.x,q.y-6,Math.cos(a)*v,Math.sin(a)*v-1);s.ttl=rnd(260,150);S.shots.push(s)}else S.shots.push(make(k.id,q.x,q.y-4,(i-(k.n-1)/2)*7/k.n+rnd(.5,-.5),-rnd(5.6,3.4)))}for(const s of S.shots.slice(n0))s.tm=q.tm}
 
 /* ---------- استخدام السلاح ---------- */
-const use=A=>{if(A.ammo<99)S.ammo[S.cur][A.id]--};
+const use=A=>{S.used=A.id;if(A.ammo<99)S.ammo[S.cur][A.id]--};
 function retreat(t){S.phase='retreat';S.t=human()?t:50;S.room=t}
 const shove=(o,vx,vy)=>{o.vx=vx;o.vy=vy;o.ground=false;o.knock=true};
 const NOW={
@@ -294,7 +308,7 @@ const NOW={
  dash(c){const[a,b]=dirOf(c),k=12.5*Math.sqrt(GR/.2);c.vx=a*k;c.vy=b*k;c.ground=false;c.knock=true;c.bomb=S.f+1;c.y-=2;SFX.launch('falcon');retreat(170)},
  quake(c){carve(c.x,c.y,900,6);for(let i=0;i<16;i++){const x=rnd(W-60,60),y=surf(x);if(y<S.wl)carve(x,y,rnd(34,16),1)}for(const o of alive())if(o!==c){shove(o,rnd(3.5,-3.5),-rnd(6,4));hurt(o,o.t===c.t?7:ARM.quake.D+rnd(8))}retreat(120)},
  flood(){S.wl-=55;SFX.rise();say(E.rise,1600);retreat(110)},
- mine(c){S.picks.push({x:c.x|0,y:c.y|0,k:'mine',arm:150});SFX.plant();retreat(240)},
+ mine(c){S.picks.push({x:c.x|0,y:c.y|0,k:'mine',arm:150,by:c.id});SFX.plant();retreat(240)},
  heal(c){c.hp+=40;S.parts.push({k:'txt',x:c.x,y:c.y-34,vx:0,vy:-.5,l:80,m:80,s:'+40',c:'#c8f59a'});SFX.heal();retreat(60)},
  plasma(c){const[a,b]=dirOf(c);S.shots.push(make('plasma',c.x+a*40,c.y-6+b*40,a*3.4,b*3.4,c.id,c.t));SFX.launch('plasma');retreat(150)},
  photon(c){for(let i=0;i<ARM.photon.count;i++){const e=c.el+rnd(.045,-.045),a=c.face*Math.cos(e),b=-Math.sin(e);S.shots.push(make('photon',c.x+a*20,c.y-3+b*20,a*17,b*17,c.id,c.t,1+i*6))}retreat(150)},
@@ -374,7 +388,7 @@ function physics(){
     if(LAND[q.id]){LAND[q.id](q);continue}
     boom(q.x,q.y,A);if(A.kids)hatch(q,A)}
   for(const p of[...S.picks]){if(!solid(p.x,p.y+11))p.y+=p.y<0||!p.on?1.9:3;else p.on=1;if(p.y>S.wl)p.x=-1e4;
-    if(p.k==='mine'){if(p.arm>0){p.arm--;continue}if(p.arm<0||alive().some(o=>Math.hypot(o.x-p.x,o.y-p.y)<36)){const x=p.x;p.x=-1e4;if(x>-999){p.k='x';boom(x,p.y+6,p.due?ARM.minefield:ARM.mine)}}continue}
+    if(p.k==='mine'){if(p.arm>0){p.arm--;continue}if(p.arm<0||alive().some(o=>Math.hypot(o.x-p.x,o.y-p.y)<36)){const x=p.x;p.x=-1e4;if(x>-999){p.k='x';deed=p.arm<0?p.src:{by:p.by??-1,arm:p.due?'minefield':'mine'};boom(x,p.y+6,p.due?ARM.minefield:ARM.mine);deed=null}}continue}
     if(p.k==='hour')continue;
     const c=alive().find(o=>Math.hypot(o.x-p.x,o.y-p.y)<23);if(c){let s;if(p.k==='water'){c.hp+=25;s='+25'}else{const w=ARMS.filter(a=>a.ammo<99),g=w[rnd(w.length)|0];S.ammo[c.t][g.id]++;s='+ '+g.n}
       S.parts.push({k:'txt',x:p.x,y:p.y-30,vx:0,vy:-.5,l:110,m:110,s,c:'#ffe58a'});p.x=-1e4;SFX.crate()}}
@@ -396,8 +410,8 @@ function step(){
     else if(--S.t<=0)settle()}
   else if(S.phase==='settle'){
     if(S.shots.length||S.chars.some(o=>!o.dead&&!o.ground))S.calm=0;
-    else if(++S.calm>32){const d=S.chars.find(o=>!o.dead&&o.hp<=0);S.calm=0;if(d){d.dead=true;gone(d);boom(d.x,d.y,{R:22,D:12});return}
-      const h=S.picks.find(p=>p.k==='hour'&&p.due<=S.turn);if(h){const{x,y}=h;S.picks.splice(S.picks.indexOf(h),1);boom(x,y,ARM.hour)}else turn()}}
+    else if(++S.calm>32){const d=S.chars.find(o=>!o.dead&&o.hp<=0);S.calm=0;if(d){fell(d);d.dead=true;gone(d);boom(d.x,d.y,{R:22,D:12});return}
+      const h=S.picks.find(p=>p.k==='hour'&&p.due<=S.turn);if(h){const{x,y}=h;S.picks.splice(S.picks.indexOf(h),1);deed={by:h.by??-1,arm:'hour'};boom(x,y,ARM.hour);deed=null}else turn()}}
 }
 function gone(d){S.cairns.push({x:d.x|0,y:d.y+R|0,t:d.t});SFX.out(pan(d.x));say('خرج '+d.n+' من النزال',1400)}
 
