@@ -15,7 +15,7 @@ async function netOpen(code,host){
   if(mine!==netTry)return r.leave();
   net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],n:0,ok:true,dirty:true,gone:0,at:Date.now()};
   try{localStorage.setItem('kuthban.code',code)}catch{}
-  if(host){netSay('بانتظار صديقك. اترك هذه الصفحة مفتوحة.');$('shown').textContent=code}else netSay('دخلت الغرفة، بانتظار صاحب الكود…');
+  if(host){netSay(p2p&&location.protocol==='https:'?`يفتح صديقك \u2066${(location.host+location.pathname).replace(/\/(index\.html)?$/,'')}\u2069 ويكتب الكود. اترك هذه الصفحة مفتوحة.`:'بانتظار صديقك. اترك هذه الصفحة مفتوحة.');$('shown').textContent=code}else netSay('دخلت الغرفة، بانتظار صاحب الكود…');
   menuState();r.onPeers(c=>net?.r===r&&netPeers(c.peers),()=>{if(net?.r===r){toMenu();netSay('انقطع الاتصال بالغرفة.')}});netSend();
 }
 function netLeave(){const r=net?.r;net=null;netTry++;S.hold=false;netSay('');r?.leave().catch(()=>{});menuState()}

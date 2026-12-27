@@ -21,8 +21,7 @@ const keepNames=()=>{rename();if(net)net.dirty=true;try{localStorage.setItem('ku
 $('nameb').onclick=()=>{wake();roster();$('names').showModal()};$('nok').onclick=()=>$('names').close();
 $('nreset').onclick=()=>{names.forEach(l=>l.fill(''));keepNames();roster()};
 $('start').onclick=()=>{wake();begin()};$('resume').onclick=()=>{wake();if(saved)unpack(saved)};
-const site=lan||(!window.claude&&location.protocol==='https:'?(location.host+location.pathname).replace(/\/(index\.html)?$/,''):'');
-if(site){const b=document.createElement('bdi');b.dir='ltr';b.textContent=site;$('how').replaceChildren('يفتح صديقك ',b,' ويكتب')}
+if(lan){const b=document.createElement('bdi');b.dir='ltr';b.textContent=lan;$('how').replaceChildren('يفتح صديقك ',b,' ويكتب')}
 $('host').onclick=()=>{wake();netOpen(netCode(),true)};
 const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/\D/g,'').slice(0,6);
 $('code').oninput=()=>{const e=$('code'),v=digits(e.value);if(v!==e.value)e.value=v};
