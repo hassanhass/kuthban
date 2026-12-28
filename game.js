@@ -7,7 +7,7 @@ const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imu
 const TEAMS=[{n:'النيلي',c:'#3f3cb4',names:['وثّاب','سهيل','نسمة','غيمة']},{n:'القرمزي',c:'#cf1f47',names:['شهاب','عجاج','جمرة','لفحة']}];
 const opt={mode:'cpu',level:1,size:3,env:-1};
 const touch=matchMedia('(any-pointer:coarse)').matches;
-const S={phase:'menu',f:0,env:0,seed:0,chars:[],shots:[],parts:[],picks:[],cairns:[],decor:[],carves:[],ammo:[{},{}],idx:[-1,-1],last:[0,0],wind:0,wl:760,turn:0,cur:0,time:0,rest:0,tilt:0,p:0,room:0,calm:0,long:0,arm:'bolt'};
+const S={phase:'menu',f:0,env:0,seed:0,chars:[],shots:[],parts:[],picks:[],cairns:[],decor:[],carves:[],ammo:[{},{}],idx:[-1,-1],last:[0,0],wind:0,wl:760,turn:0,cur:0,time:0,rest:0,tilt:0,p:0,room:0,calm:0,long:0,goal:null,arm:'bolt'};
 let E=ENVS[0],GR=.2,net=null,saved=null;
 /* dry: يجرّب الحاسوب خياراته على نسخة خفية، فلا رسم ولا صوت ولا حفظ (انظر dream في brain.js) */
 let dry=false,scar=false;
@@ -21,7 +21,9 @@ const near=(x,y,r)=>{for(let i=0;i<10;i++)if(solid(x+Math.cos(i*.628)*r,y+Math.s
 const normal=(x,y,r)=>{let a=0,b=0;for(let j=-r;j<=r;j+=2)for(let i=-r;i<=r;i+=2)if(i*i+j*j<=r*r&&solid(x+i,y+j)){a-=i;b-=j}const l=Math.hypot(a,b);return l?[a/l,b/l]:[0,-1]};
 const me=()=>S.chars.find(c=>c.id===S.act),alive=t=>S.chars.filter(c=>!c.dead&&(t===undefined||c.t===t));
 const auth=()=>!net||(net.t===S.cur&&!S.hold&&net.ok);
-const human=()=>net?net.t===S.cur&&!S.hold:!(opt.mode==='cpu'&&S.cur===1);
+const human=()=>net?net.t===S.cur&&!S.hold:!(vsBot()&&S.cur===1);
+/* الحاسوب هو الخصم في النزال المفرد وفي الرحلة */
+const vsBot=()=>opt.mode==='cpu'||opt.mode==='trip',maxHp=c=>c.max||kindOf(c).hp;
 /* من أصابه الدوار يتأرجح تصويبه في دوره */
 const sway=c=>c.diz&&c.id===S.act&&(S.phase==='aim'||S.phase==='ready')?Math.sin(S.f/19)*.17+Math.sin(S.f/31)*.08:0;
 const dirOf=c=>{const e=c.el+sway(c);return[c.face*Math.cos(e),-Math.sin(e)]};
@@ -101,60 +103,67 @@ function puff(x,y,n,c,s){if(!dry)for(let i=0;i<n&&S.parts.length<CAP;i++){const 
 
 /* ---------- النزال ---------- */
 const pickEnv=()=>opt.env<0?Math.random()*ENVS.length|0:opt.env%ENVS.length;
+const wipe=()=>Object.assign(S,{carves:[],shots:[],parts:[],picks:[],cairns:[],wl:760,turn:0,cur:1,idx:[-1,-1],last:[0,0],wind:0,time:0,charging:false,hold:false,arm:'bolt',act:null,ai:null,goal:null,log:blank()});
 function fresh(){
-  Object.assign(S,{carves:[],shots:[],parts:[],picks:[],cairns:[],wl:760,turn:0,cur:1,idx:[-1,-1],last:[0,0],wind:0,time:0,charging:false,hold:false,arm:'bolt',act:null,ai:null,log:blank()});
-  rivals=anyCrew();build(Math.random()*1e9|0,pickEnv());S.ammo=[0,1].map(t=>loadout(bagOf(t)));
-  const n=opt.size*2,spots=[];
+  wipe();rivals=anyCrew();build(Math.random()*1e9|0,pickEnv());S.ammo=[0,1].map(t=>loadout(bagOf(t)));
+  const spots=spotsFor(opt.size*2),flip=Math.random()<.5?1:0;S.chars=spots.map((s,k)=>born(k,(k+flip)%2,s.x,s.y-R-2,s.x<W/2?1:-1));
+}
+/* أماكن وقوف متباعدة على أرض مستوية */
+function spotsFor(n){
+  const spots=[];
   for(let k=0;k<n;k++){let best=null;for(let q=0;q<70;q++){const x=80+(W-160)*(k+rnd(.94,.06))/n|0,y=surf(x);if(y>S.wl-40)continue;const sl=Math.abs(surf(x-9)-surf(x+9)),nr=Math.min(...spots.map(s=>Math.abs(s.x-x)),200),sc=nr-sl*6;if(!best||sc>best.sc)best={x,y,sc}}
     if(!best)for(let x=80;x<W-80&&!best;x+=7){const y=surf(x);if(y<S.wl-40&&spots.every(s=>Math.abs(s.x-x)>40))best={x,y}}
     if(best)spots.push(best)}
-  const flip=Math.random()<.5?1:0;S.chars=spots.map((s,k)=>born(k,(k+flip)%2,s.x,s.y-R-2,s.x<W/2?1:-1));
-}
+  return spots}
 /* bags[0] حقيبتك، وbags[1] حقيبة اللاعب الثاني على الجهاز نفسه. حقيبة الخصم بالكود تصل معه */
 const bags=[[...KITS[0].a],[...KITS[0].a]];
-const bagOf=t=>net?fill(t===net.t?bags[0]:net.bg):opt.mode==='cpu'&&t===1?fill([],RACK.filter(a=>knows(a))):fill(bags[t]);
+const bagOf=t=>net?fill(t===net.t?bags[0]:net.bg):vsBot()&&t===1?fill([],RACK.filter(a=>knows(a))):fill(bags[t]);
 /* names[0] فريقك، وnames[1] الفريق الآخر على الجهاز نفسه. في الأونلاين تصل أسماء الخصم معه */
 const names=[['','','',''],['','','','']];
 const tidy=s=>typeof s==='string'?[...s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/g,' ')].slice(0,12).join('').trimStart():'';
 const called=(t,i)=>((net?(t===net.t?names[0]:net.nm):names[t])?.[i]||'').trim()||TEAMS[t].names[i];
-const rename=()=>S.chars.forEach(c=>c.n=called(c.t,c.id>>1));
+const rename=()=>S.chars.forEach(c=>{if(!kindOf(c).folk)c.n=called(c.t,c.slot??c.id>>1)});
 /* squad[0] أنواع فريقك، وsquad[1] الفريق الآخر على الجهاز نفسه. الحاسوب ينوّع فريقه في كل نزال، وأنواع الخصم بالكود تصل معه */
 const squad=[['hopper','stout','scope','medic'],['rage','diver','medic','stout']];let rivals=anyCrew();
-const kinAt=(t,i)=>(net?t===net.t?squad[0]:crew(net.kd):t===1&&opt.mode==='cpu'?rivals:squad[t])[i];
+const kinAt=(t,i)=>(net?t===net.t?squad[0]:crew(net.kd):t===1&&vsBot()?rivals:squad[t])[i];
 const born=(id,t,x,y,face,kin=kinAt(t,id>>1))=>({id,t,n:called(t,id>>1),kin,hp:kindOf({kin}).hp,x,y,vx:0,vy:0,face,el:.6,ground:false,mv:-99});
-function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,kin,wet,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th})=>({id,t,n,kin,wet,hp,x:Math.round(x*100)/100,y:Math.floor(y*100)/100,face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
-function store(){if(net)return;saved=S.phase==='over'?null:pack();try{saved?localStorage.setItem('kuthban.save',JSON.stringify(saved)):localStorage.removeItem('kuthban.save')}catch{}}
+function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,goal:S.goal,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th,chute})=>({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x:Math.round(x*100)/100,y:chute?surf(x|0)-R-1:Math.floor(y*100)/100,face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
+function store(){if(net)return;if(S.goal){if(trip){trip.save=S.phase==='over'?null:pack();keepTrip()}return}saved=S.phase==='over'?null:pack();try{saved?localStorage.setItem('kuthban.save',JSON.stringify(saved)):localStorage.removeItem('kuthban.save')}catch{}}
 function unpack(d){
-  Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[],log:d.log?.d?d.log:blank(d.turn)});build(d.seed,d.env|0);
+  Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[],goal:d.goal||null,log:d.log?.d?d.log:blank(d.turn)});build(d.seed,d.env|0);
   for(const c of d.carves){S.carves.push(c);cut(c,false)}
   for(const k of['wl','turn','cur','idx','last','wind','act','ammo','picks','cairns'])S[k]=d[k];
   for(const a of S.ammo)for(const w of ARMS)a[w.id]??=0;
   S.chars=d.chars.map(c=>({...c,vx:0,vy:0,ground:true,mv:-99}));show(true);ready();
 }
 function begin(){fresh();show(true);turn()}
-function toMenu(){if(net)netLeave();S.phase='menu';S.act=null;S.shots=[];S.charging=false;S.hold=false;show(false);say('');menuState()}
+function toMenu(){if(net)netLeave();S.phase='menu';S.act=null;S.shots=[];S.charging=false;S.hold=false;if(S.goal)fresh();show(false);say('');menuState()}
 function turn(note=''){
-  closeTurn();const a=alive(0).length,b=alive(1).length;if(!a||!b)return over(a?0:b?1:-1);
+  closeTurn();const end=verdict();if(end!==null)return over(end);
   /* من سلّم الدور يعرض ما يصله من الخصم. إلى أن يصله شيء تبقى اليرابيع حيث استقرت، لا حيث كانت في آخر رسالة قديمة */
   if(net){net.fin=true;for(const c of S.chars){c.tx=c.x;c.ty=c.y;c.walk=false}}
   const was=me();if(was)was.root=was.diz=0;S.hot=0;
-  S.turn++;S.cur=1-S.cur;const mine=S.chars.filter(c=>c.t===S.cur);let k=S.idx[S.cur],c=null;
+  S.turn++;S.cur=1-S.cur;if(S.goal&&S.cur)note+=stir();const mine=order(S.cur);let k=S.idx[S.cur],c=null;
   /* السمّ يؤلم في بداية كل دور للفريق، ولا يقتل */
-  for(const o of mine)if(o.psn&&!o.dead){const d=Math.min(8,o.hp-1);o.psn--;if(d>0){o.hp-=d;ouch(o,d);if(S.chars[o.pb]&&S.chars[o.pb].t!==o.t)S.log.d[o.pb]+=d}}
+  for(const o of alive(S.cur))if(o.psn){const d=Math.min(8,o.hp-1);o.psn--;if(d>0){o.hp-=d;ouch(o,d);if(S.chars[o.pb]&&S.chars[o.pb].t!==o.t)S.log.d[o.pb]+=d}}
   for(let i=0;i<mine.length;i++){k=(k+1)%mine.length;const o=mine[k];if(o.dead)continue;if(o.ice){o.ice=0;note+=o.n+' متجمد. ';continue}c=o;break}
   S.idx[S.cur]=k;if(!c)return turn(note);
-  if(c.kin==='medic')for(const o of mine){const n=Math.min(RULES.care,kindOf(o).hp-o.hp);if(!o.dead&&n>0){gain(o,n);if(o===c)SFX.heal()}}
+  if(c.kin==='medic')for(const o of alive(S.cur)){const n=Math.min(RULES.care*(c.up?2:1),maxHp(o)-o.hp);if(n>0){gain(o,n);if(o===c)SFX.heal()}}
   S.act=c.id;S.wind=clamp(Math.round(rnd(1,-1)*E.wind*10)/10,-2,2);S.arm='bolt';
-  const up=S.turn-RULES.rise(opt.size);if(up>0){S.wl-=RULES.step(up-1);note+=E.rise+' ';SFX.rise()}
+  const up=swell(S.turn);if(up){S.wl-=up;note+=E.rise+' ';SFX.rise()}
   else if(S.turn>1&&Math.random()<.5){for(let q=0;q<9;q++){const x=rnd(W-110,110)|0;if(surf(x)<S.wl-30){S.picks.push({x,y:skyY(x)+(solid(x,1)?4:20),k:Math.random()<.35?'water':'sack'});note+='هبطت مؤونة. ';break}}}
   ready(note);store();
 }
+/* من يلعب من الفريق بالترتيب. الجمل لا يلعب، والضبّ يلعب بين كل اثنين من أعوانه */
+function order(t){const l=S.chars.filter(c=>c.t===t&&!c.npc),b=l.find(c=>c.giant);return b&&l.length>1?l.filter(c=>c!==b).flatMap(c=>[b,c]):l}
+/* كم يرتفع الماء في الدور n */
+const swell=n=>{const g=S.goal;if(g)return n>g.flood[0]?g.flood[1]:0;const u=n-RULES.rise(opt.size);return u>0?RULES.step(u-1):0};
 function ready(note=''){if(cue){cue=false;note='أدر الجوال أفقيًا. '+note}S.phase='ready';S.t=85;S.time=45*60;S.rest=REST;S.tilt=0;for(const c of S.chars)c.jam=0;S.charging=false;S.ai=null;cam.pan=null;for(const k in keys)keys[k]=0;say(note+whose(),note?2800:1900);SFX.turn()}
 /* المؤقّت يتوقف ما دامت الحقيبة مفتوحة: بلا حد ضد الحاسوب، و20 ثانية في الدور ضد لاعب آخر */
-const REST=20*60,resting=()=>human()&&!$('vault').hidden&&(!net&&opt.mode==='cpu'||S.rest-->0);
-const whose=()=>(net?(net.t===S.cur?'دورك: ':'دور الخصم: '):'دور ')+(me()?.n??'')+(S.turn===1?'. طلقة الافتتاح بنصف الضرر':S.turn<=opt.size*2&&me()?.kin?`. ${kindOf(me()).n}: ${kindOf(me()).tip}`:'');
+const REST=20*60,resting=()=>human()&&!$('vault').hidden&&(!net&&vsBot()||S.rest-->0);
+const whose=()=>(net?(net.t===S.cur?'دورك: ':'دور الخصم: '):'دور ')+(me()?.n??'')+(S.turn===1&&!S.goal?'. طلقة الافتتاح بنصف الضرر':S.turn<=opt.size*2&&!S.goal&&me()?.kin?`. ${kindOf(me()).n}: ${kindOf(me()).tip}`:'');
 function over(t){
-  S.phase='over';S.act=null;if(net)net.fin=true;store();const mine=net?net.t:opt.mode==='cpu'?0:-1,w=t<0?'تعادل':mine<0?'فاز الفريق '+TEAMS[t].n:t===mine?'فزت بالنزال!':'خسرت هذا النزال';S.win={t,w,mine};say(w,9e5);
+  S.phase='over';S.act=null;if(net)net.fin=true;store();const mine=net?net.t:vsBot()?0:-1,w=S.goal?t?'توقفت الرحلة هنا':'عبرت القافلة!':t<0?'تعادل':mine<0?'فاز الفريق '+TEAMS[t].n:t===mine?'فزت بالنزال!':'خسرت هذا النزال';S.win={t,w,mine};say(w,9e5);if(S.goal&&trip)landed(t===0);
   mine>=0&&t!==mine&&t>=0?SFX.lose():SFX.win();setTimeout(()=>S.phase==='over'&&finale(),1700);
 }
 /* ---------- سجل النزال لشاشة النهاية ---------- */
@@ -175,9 +184,11 @@ function closeTurn(){
   L.hp.push([0,1].map(t=>alive(t).reduce((n,c)=>n+c.hp,0)))}
 function ouch(c,d){if(dry)return;c.shk=30;S.parts.push({k:'txt',x:c.x,y:c.y-34,vx:0,vy:-.55,l:75,m:75,s:'-'+d,c:'#fff'});SFX.hurt(d,pan(c.x))}
 /* الغضوب: ضرره لخصومه يزيد بقدر ما خسر من صحته */
-const fury=(a,c)=>a?.kin==='rage'&&a.t!==c?.t?1+RULES.rage*clamp(1-a.hp/kindOf(a).hp,0,1):1;
+const fury=(a,c)=>!a||a.t===c?.t?1:a.kin==='rage'?1+(a.up?1:RULES.rage)*clamp(1-a.hp/maxHp(a),0,1):a.mad||a.kin==='scope'&&a.up?1.25:1;
+/* البعد عن جسم c: للجمل والضبّ جسم كبير، ولليربوع نقطة */
+const distTo=(c,x,y)=>c.bulk?Math.max(0,Math.hypot(c.x-x,c.y-c.bulk*.6-y)-c.bulk):Math.hypot(c.x-x,c.y-y);
 function hurt(c,d,raw,src){
-  if(d<1||c.dead)return;if(!raw){d*=fury(S.chars[(src||culprit()).by],c)*RULES.dmg*(S.turn===1?RULES.open:1)*(S.hot?1.5:1);if(c.hex){c.hex=0;d*=2}const f=me();if(c.th&&f&&!f.dead&&S.cur!==c.t){c.th=0;d*=.5;hurt(f,d,1,{by:c.id,arm:'thorns'});SFX.block()}}if(c.sh){c.sh=0;d*=.3;SFX.block()}d=Math.max(1,Math.round(d));credit(c,Math.min(d,c.hp),src);c.hp=Math.max(0,c.hp-d);ouch(c,d);
+  if(d<1||c.dead)return;if(!raw){d*=fury(S.chars[(src||culprit()).by],c)*RULES.dmg*(S.turn===1&&!S.goal?RULES.open:1)*(S.hot?1.5:1);if(c.hex){c.hex=0;d*=2}const f=me();if(c.th&&f&&!f.dead&&S.cur!==c.t){c.th=0;d*=.5;hurt(f,d,1,{by:c.id,arm:'thorns'});SFX.block()}}if(c.sh){c.sh=0;d*=.3;SFX.block()}d=Math.max(1,Math.round(d));credit(c,Math.min(d,c.hp),src);c.hp=Math.max(0,c.hp-d);ouch(c,d);
   if(c.id===S.act&&(S.phase==='aim'||S.phase==='retreat'))settle();
 }
 function settle(){S.phase='settle';S.calm=S.long=0;S.charging=false}
@@ -189,15 +200,16 @@ const falloff=(d,A)=>{const g=A.R*1.5+8;return d<g?Math.min(1,(1-d/g)*1.25):0};
 function boom(x,y,A,skip,kind=0){
   if(A.mound){carve(x,y-12,A.mound,4);for(const c of alive()){pop(c,0,140);c.ground=false}return}
   carve(x,y,A.R,A.soft?14:A.ice?7:A.fx||kind,A.fx===12?rnd(8)|0:A.tag==='root'?1:A.tag?2:A.pal||0);
-  for(const c of alive()){if(c===skip)continue;const d=Math.hypot(c.x-x,c.y-y),k=falloff(d,A);if(!k)continue;const u=d||1,w=kindOf(c).push,s=(2.5+7.5*k)*RULES.push*w;
+  for(const c of alive()){if(c===skip)continue;const k=falloff(distTo(c,x,y),A);if(!k)continue;const u=Math.hypot(c.x-x,c.y-y)||1,w=kindOf(c).push,s=(2.5+7.5*k)*RULES.push*w;
     c.vx+=(c.x-x)/u*s;c.vy+=(c.y-y)/u*s-2.2*w;c.ground=false;c.knock=true;c.dig=0;c.chute=0;if(A.ice)c.ice=1;if(A.tag)c[A.tag]=1;hurt(c,A.D*k)}
   S.picks=S.picks.filter(p=>p.k==='mine'||p.k==='hour'||Math.hypot(p.x-x,p.y-y)>A.R+8);for(const p of S.picks)if(p.k==='mine'&&Math.hypot(p.x-x,p.y-y)<A.R+8){p.arm=-1;p.src=deed}
 }
-/* الغوّاص: يعود مرة واحدة إلى أقرب أرض جافة */
+/* الغوّاص: يعود مرة واحدة إلى أقرب أرض جافة، ومرتين إن قويت قدرته. والضبّ والجمل يعودان دائمًا */
+const lives=c=>c.giant||c.npc?99:c.kin==='diver'?1+(c.up|0):0;
 function dive(c){
-  if(c.kin!=='diver'||c.wet||c.hp<=0)return false;const{x,y}=c;
+  if((c.wet|0)>=lives(c)||c.hp<=0)return false;const{x,y}=c;
   for(let d=0;d<W;d+=8)for(const s of[-1,1]){const u=x+d*s;if(u<40||u>W-40)continue;const v=surf(u|0)-R-2;if(v>S.wl-60||v<0||hits(u,v)||alive().some(o=>o!==c&&Math.hypot(o.x-u,o.y-v)<26))continue;
-    c.wet=1;hurt(c,Math.min(RULES.dive,c.hp-1),1,blame(c)||{by:-1});puff(x,S.wl,22,E.liq[1],4.5);if(!dry){SFX.splash(E.shape==='cone',pan(x));say('عاد '+c.n+' إلى الساحة',1500)}
+    c.wet=(c.wet|0)+1;hurt(c,Math.min(c.up?RULES.dive/2:RULES.dive,c.hp-1),1,blame(c)||{by:-1});puff(x,S.wl,22,E.liq[1],4.5);if(!dry){SFX.splash(E.shape==='cone',pan(x));say('عاد '+c.n+' إلى الساحة',1500)}
     c.ox=(c.ox||0)+x-u;c.oy=(c.oy||0)+Math.min(y,S.wl+20)-v;c.x=u;c.y=v;c.vx=c.vy=c.dig=c.wing=c.bomb=c.jam=0;c.ground=c.knock=false;if(c.id===S.act&&(S.phase==='aim'||S.phase==='retreat'))settle();return true}
   return false}
 function drown(c){if(dive(c))return;fell(c);c.dead=true;c.hp=0;puff(c.x,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.x));say('سقط '+c.n+' '+E.fall,1500);if(c.id===S.act&&S.phase!=='settle')settle()}
@@ -208,7 +220,7 @@ function walk(c,d){
   for(let u=0;u<=4;u++)if(!hits(x,c.y-u)){let y=c.y-u,n=0;while(n<6&&!hits(x,y+1)){y++;n++}
     c.x=x;c.y=y;c.mv=S.f;if(S.f%11===0)SFX.walk();if(!hits(x,y+1)){c.ground=false;c.vx=d*1.3;c.vy=0}return true}
   return false}
-function jump(c){if(!c.ground||c.root)return;c.ground=false;c.knock=false;const[a,b]=kindOf(c).jump;c.vx=c.face*a;c.vy=-b;SFX.jump()}
+function jump(c){if(!c.ground||c.root)return;c.ground=false;c.knock=false;const[a,b]=kindOf(c).jump,k=c.kin==='hopper'&&c.up?1.18:1;c.vx=c.face*a*k;c.vy=-b*k;SFX.jump()}
 /* التصويب بالأزرار: اللمسة القصيرة درجة واحدة، والضغط المطوّل يبدأ بطيئًا ثم يتسارع */
 const DEG=Math.PI/180,degOf=c=>Math.round(c.el/DEG);
 function tilt(c){
@@ -253,7 +265,7 @@ function moveChar(c){
   if(c.y>S.wl+6||c.x<-90||c.x>W+90)drown(c);
 }
 const make=(id,x,y,vx,vy,by=-1,tm=-1,wait=0)=>({id,x,y,vx,vy,by,tm,wait,age:0,n:ARM[id].hop||0,dr:0});
-function shot(id,c,p,off=0,wait=0){const A=ARM[id],a=c.el+off+sway(c),v=(3+p*12.5)*(A.v||1)*(GR<.15?.82:1),dx=c.face*Math.cos(a),dy=-Math.sin(a);return make(id,c.x+dx*15,c.y-3+dy*15,dx*v,dy*v,c.id,c.t,wait)}
+function shot(id,c,p,off=0,wait=0){const A=ARM[id],a=c.el+off+sway(c),v=(3+p*12.5)*(A.v||1)*(GR<.15?.82:1),dx=c.face*Math.cos(a),dy=-Math.sin(a);const l=15+(c.bulk||0);return make(id,c.x+dx*l,c.y-3-(c.bulk||0)*.6+dy*l,dx*v,dy*v,c.id,c.t,wait)}
 function moveShot(q,sim){
   const A=ARM[q.id];if(q.wait>0){q.wait--;return''}q.age++;
   if(q.stuck){const c=q.on===undefined?null:S.chars[q.on];if(c&&!c.dead){q.x=c.x;q.y=c.y-9}else if(!near(q.x,q.y,7))q.stuck=0;if(!sim&&q.fz%24===0)SFX.fuse();return++q.fz>=A.fuse?'boom':''}
@@ -270,7 +282,7 @@ function moveShot(q,sim){
       const[a,b]=normal(x,y,6),v=q.vx*a+q.vy*b;if(v<0){q.vx=(q.vx-(1+A.bounce)*v*a)*(A.keep||.88);q.vy=(q.vy-(1+A.bounce)*v*b)*(A.keep||.88);if(!sim&&v<-1.2&&!A.hop)SFX.bounce(q.id,pan(q.x))}else{q.x+=a;q.y+=b}
       if(A.hop){q.n--;q.vy=Math.min(q.vy,-4.6);return'boom'}break}
     else{q.x=x;q.y=y}
-    if(!A.bounce||A.hop||A.pierce||A.pop)for(const c of S.chars)if(Math.abs(c.x-x)<wide&&!c.dead&&q.age>(c.id===q.by?14:A.kid?6:0)&&Math.hypot(c.x-x,c.y-y)<wide){if(A.pierce&&!sim){const s=Math.hypot(q.vx,q.vy);if(c.id!==q.by&&gap(c,'cut',26)){shove(c,q.vx*.45,Math.min(q.vy*.3,0)-3);hurt(c,A.D*(A.fast?Math.min(1.4,s/9):1))}continue}if(A.stick){q.stuck=1;q.fz=0;q.on=c.id;return''}if(A.hop)q.n--;return'boom'}}
+    if(!A.bounce||A.hop||A.pierce||A.pop)for(const c of S.chars)if(Math.abs(c.x-x)<wide+(c.bulk||0)&&!c.dead&&q.age>(c.id===q.by?c.bulk?70:14:A.kid?6:0)&&distTo(c,x,y)<wide){if(A.pierce&&!sim){const s=Math.hypot(q.vx,q.vy);if(c.id!==q.by&&gap(c,'cut',26)){shove(c,q.vx*.45,Math.min(q.vy*.3,0)-3);hurt(c,A.D*(A.fast?Math.min(1.4,s/9):1))}continue}if(A.stick){q.stuck=1;q.fz=0;q.on=c.id;return''}if(A.hop)q.n--;return'boom'}}
   if(q.y>S.wl||q.x<-300||q.x>W+300||A.grav===0&&q.vy<0&&q.y<-300)return'gone';
   return A.fuse&&!A.stick&&q.age>=A.fuse?'boom':''}
 /* مقذوفات لها حركة خاصة: ترجع true عند انتهائها */
@@ -327,7 +339,7 @@ const use=A=>{S.used=A.id;if(A.ammo<99)S.ammo[S.cur][A.id]--};
 function retreat(t){S.phase='retreat';S.t=human()?t:50;S.room=t}
 const shove=(o,vx,vy)=>{const w=kindOf(o).push;o.vx=vx*w;o.vy=vy*w;o.ground=false;o.knock=true};
 const NOW={
- kick(c){const[a,b]=dirOf(c);let got=false;c.kick=16;for(const o of alive())if(o!==c&&Math.hypot(o.x-c.x-c.face*17,o.y-c.y)<28){got=true;shove(o,a*9,Math.min(b*9,-3));hurt(o,ARM.kick.D)}SFX.kick(got);retreat(150)},
+ kick(c){const[a,b]=dirOf(c);let got=false;c.kick=16;for(const o of alive())if(o!==c&&Math.hypot(o.x-c.x-c.face*17,o.y-c.y)<28){got=true;shove(o,a*9,Math.min(b*9,-3));hurt(o,ARM.kick.D*(c.kin==='hopper'&&c.up?2:1))}SFX.kick(got);retreat(150)},
  burrow(c){c.dd=dirOf(c);c.dig=36;c.wing=0},
  whirl(c){S.shots.push(Object.assign(make('whirl',c.x+c.face*14,c.y+R-2,c.face*2.7,0,c.id),{hit:[]}));retreat(200)},
  ball(c){const[a,b]=dirOf(c);S.shots.push(Object.assign(make('ball',c.x+a*46,c.y-4+b*46,a*4.3,b*4.3,c.id),{hit:[]}));retreat(120)},
@@ -501,7 +513,7 @@ const OUTFIT={
  medic(){cx.fillStyle='#fff';cx.beginPath();cx.roundRect(-5,-19,18,8,[5,5,1,1]);cx.fill();line('#cfe3dc',1.6,-5,-11.4,13,-11.4);oval(4,-15,3.6,2.1,-.6,'#1f9a5a');line('#1f9a5a',1.3,1.5,-13,6.5,-17);line('#7a4a30',1.8,-9,-4,3,8);cx.fillStyle='#fff';cx.beginPath();cx.roundRect(-13,2,11,9,2);cx.fill();oval(-7.5,6.5,3,1.8,-.6,'#1f9a5a')},
  diver(){cx.lineJoin='round';cx.strokeStyle='#ff8a2e';cx.lineWidth=3;cx.beginPath();cx.moveTo(13,-1);cx.quadraticCurveTo(21,0,21,-8);cx.lineTo(21,-25);cx.stroke();line('#c2410c',3.4,21,-22,21,-26);line('#12586e',2.6,-3,-10,4,-9.5);cx.fillStyle='#8fe6f2a0';cx.strokeStyle='#12586e';cx.lineWidth=2;cx.beginPath();cx.roundRect(3,-14,13,10,4);cx.fill();cx.stroke();line('#fff',1.4,6,-12,8,-12)}};
 function jerboa(c){
-  const t=TEAMS[c.t].c,air=!c.ground,hop=c.ground&&S.f-c.mv<5?Math.abs(Math.sin(S.f/4.5))*5:calmMotion||c.ice?0:Math.sin(S.f/26+c.id*2)*.6,wag=calmMotion||c.ice?0:Math.sin(S.f/19+c.id)*4;
+  const t=c.gold?'#eba51c':TEAMS[c.t].c,air=!c.ground,hop=c.ground&&S.f-c.mv<5?Math.abs(Math.sin(S.f/4.5))*5:calmMotion||c.ice?0:Math.sin(S.f/26+c.id*2)*.6,wag=calmMotion||c.ice?0:Math.sin(S.f/19+c.id)*4;
   cx.save();cx.translate(c.x+(c.ox||0),c.y-hop+(c.oy||0));cx.scale(c.face,1);if(c.kin==='stout'){cx.translate(0,-1.5);cx.scale(1.15,1.15)}if(c.knock)cx.rotate(clamp((c.vx||0)*.09*c.face,-.7,.7));if(c.shk)cx.translate(Math.sin(S.f)*1.5,0);
   cx.lineCap='round';cx.strokeStyle='#a8693c';cx.lineWidth=2.6;cx.beginPath();cx.moveTo(-8,6);cx.bezierCurveTo(-22,12,-20,-8,-30,-7+wag);cx.stroke();oval(-31,-8+wag,5,3,.5,'#3a1a1c');oval(-34,-10+wag,3.5,2.4,.5,'#fff');
   cx.strokeStyle='#b97a48';cx.lineWidth=4;cx.beginPath();if(air){cx.moveTo(-5,7);cx.lineTo(-10,14);cx.lineTo(-3,17)}else if(c.kick){cx.moveTo(-2,6);cx.lineTo(10,8);cx.lineTo(22,2)}else{cx.moveTo(-6,5);cx.lineTo(-7,10+hop*.6);cx.lineTo(5,10+hop)}cx.stroke();
@@ -575,7 +587,7 @@ function part(p){const k=1-p.l/p.m;cx.globalAlpha=clamp(p.l/p.m*1.6,0,1);
   cx.globalAlpha=1}
 /* الهدّاف: أول مسار قذيفته بالقوة التي يشحنها، أو بقوة طلقته السابقة */
 function foresee(c,z){
-  const q=shot(S.arm,c,S.charging?S.p:S.last[S.cur]||.6);for(let i=1;i<=54;i++){if(moveShot(q,true))break;if(i%4===0&&i>6){cx.globalAlpha=1-i/80;oval(q.x,q.y,4.6/z,4.6/z,0,'#270a19');oval(q.x,q.y,3.2/z,3.2/z,0,'#8fffd8')}}cx.globalAlpha=1}
+  const q=shot(S.arm,c,S.charging?S.p:S.last[S.cur]||.6);const far=c.up?170:54;for(let i=1;i<=far;i++){if(moveShot(q,true))break;if(i%4===0&&i>6){cx.globalAlpha=1-i/far*.7;oval(q.x,q.y,4.6/z,4.6/z,0,'#270a19');oval(q.x,q.y,3.2/z,3.2/z,0,'#8fffd8')}}cx.globalAlpha=1}
 function draw(){
   cx.setTransform(dpr,0,0,dpr,0,0);sky();const z=cam.z,sh=S.shake||0;
   cx.translate(vw/2+rnd(sh,-sh),vh/2+rnd(sh,-sh));cx.scale(z,z);cx.translate(-cam.x,-cam.y);
@@ -585,15 +597,15 @@ function draw(){
     if(p.k==='hour'){HOURS(p);continue}
     if(!p.on){poly('#fff1da',p.x-20,p.y-24,p.x-10,p.y-38,p.x+10,p.y-38,p.x+20,p.y-24);line('#fff1da',1,p.x-19,p.y-24,p.x,p.y-8,p.x+19,p.y-24)}
     if(p.k==='water'){oval(p.x,p.y+1,11,9,.2,'#7b4a2e');oval(p.x+3,p.y,5,5.5,.2,'#4fc3c9');cx.fillStyle='#4a2a1c';cx.fillRect(p.x-11,p.y-10,6,6)}else{oval(p.x,p.y+2,10,9,0,'#cf1f47');cx.fillStyle='#fff1da';cx.fillRect(p.x-10,p.y,20,3);oval(p.x,p.y-8,4,5,0,'#9c1233')}}
-  const list=alive(),c=me(),A=ARM[S.arm];list.forEach(jerboa);S.shots.forEach(bullet);
+  const list=alive(),c=me(),A=ARM[S.arm];list.forEach(folk);S.shots.forEach(bullet);
   if(c&&!c.dead&&S.phase==='aim'&&A.use!=='tap'&&!BLUNT.includes(S.arm)){const[a,b]=dirOf(c);for(let i=0;i<8;i++){const l=30+i*10,o=S.charging&&S.p*8>i;oval(c.x+a*l,c.y-3+b*l,o?3+i*.55:2.2,o?3+i*.55:2.2,0,o?(i<5?'#ffd147':'#ff5a3c'):'#fff')}
     if(c.kin==='scope'&&human()&&A.use==='charge')foresee(c,z);
     const px=n=>n/z,tag=(s,l,off,bg,fs)=>label('\u2066'+s+'\u2069',c.x+a*l+b*off*c.face,c.y-3+b*l-a*off*c.face,bg,px(fs));
     if(A.use==='charge'&&S.last[S.cur]&&human()){const l=30+S.last[S.cur]*75;line('#270a19',3,c.x+a*l-b*9,c.y-3+b*l+a*9,c.x+a*l+b*9,c.y-3+b*l-a*9);tag(Math.round(S.last[S.cur]*100)+'%',l,-24,'#270a1999',11)}
     if(human())tag(S.charging?Math.round(S.p*100)+'%':degOf(c)+'°',112+px(20),0,S.charging?'#b8123a':'#270a19',15)}
   S.parts.forEach(part);wave(S.wl,E.liq[0]+'e6',0);
-  if(S.phase!=='menu'){const fs=clamp(13/z,12,22);for(const o of list)label(o.n+' '+o.hp,o.x+(o.ox||0),o.y+(o.oy||0)-40-fs*.5,TEAMS[o.t].c,fs);
-    if(c&&!c.dead&&(S.phase==='ready'||S.phase==='aim')){const y=c.y-52-fs*1.4+(calmMotion?0:Math.sin(S.f/9)*4);poly('#ffd147',c.x-9,y-11,c.x+9,y-11,c.x,y+1)}}
+  if(S.phase!=='menu'){const fs=clamp(13/z,12,22);for(const o of list)label(o.n+' '+o.hp,o.x+(o.ox||0),o.y+(o.oy||0)-40-(o.bulk||0)*(o.giant?1:.9)-fs*.5,TEAMS[o.t].c,fs);
+    if(c&&!c.dead&&(S.phase==='ready'||S.phase==='aim')){const y=c.y-52-(c.bulk||0)-fs*1.4+(calmMotion?0:Math.sin(S.f/9)*4);poly('#ffd147',c.x-9,y-11,c.x+9,y-11,c.x,y+1)}}
   cx.setTransform(dpr,0,0,dpr,0,0);weather();if(S.flash){cx.globalAlpha=Math.min(calmMotion?.2:.78,S.flash.l/30);cx.fillStyle=S.flash.c;cx.fillRect(0,0,vw,vh);cx.globalAlpha=1}
   if(S.phase!=='menu')for(const o of list){const x=(o.x-cam.x)*z+vw/2,y=clamp((o.y-cam.y)*z+vh/2,130,vh-70);if(x>-8&&x<vw+8)continue;const s=x<0?1:-1,e=x<0?6:vw-6;poly('#fff',e-s*2,y,e+s*15,y-11,e+s*15,y+11);poly(TEAMS[o.t].c,e+s,y,e+s*13,y-8,e+s*13,y+8)}
 }

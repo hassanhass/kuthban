@@ -6,16 +6,18 @@ const W=1700,H=850,TAU=Math.PI*2;
    rage: أقصى زيادة في ضرر الغضوب. care: ما يعالجه الطبيب لكل رفيق في دوره. dive: ما يخسره الغوّاص حين يعود إلى الساحة.
    rise: الدور الذي يبدأ بعده ارتفاع الماء حسب عدد اليرابيع، وstep: مقدار الارتفاع في كل مرة (n = كم مرة ارتفع). */
 const RULES={dmg:.8,open:.5,push:.65,fall:7.4,edge:.75,bed:690,rise:n=>1+n*2,step:n=>Math.min(20,8+n*2),bag:8,heavy:3,rage:.5,care:8,dive:40};
-/* أنواع اليرابيع. hp: الصحة، walk: خطوة المشي، jump: سرعتا القفز أفقيًا وعموديًا، push: نصيبه من دفع الانفجارات.
+/* أنواع اليرابيع. more: ما تضيفه التقوية في الرحلة. hp: الصحة، walk: خطوة المشي، jump: سرعتا القفز أفقيًا وعموديًا، push: نصيبه من دفع الانفجارات.
    أثر كل قدرة في مكانه: fury وdive وforesee في game.js، والعلاج في turn. لا يتكرر النوع في الفريق الواحد */
 const KINDS=[
- {id:'hopper',n:'قفّاز',hp:90,walk:1.7,jump:[3.4,6.3],push:1,tip:'يقفز أبعد وأعلى، ولا يؤذيه السقوط.'},
- {id:'stout',n:'مدرّع',hp:130,walk:1.2,jump:[2.3,4.6],push:.6,tip:'يتحمل أكثر، ولا تدفعه الضربات بعيدًا، لكنه بطيء.'},
- {id:'scope',n:'هدّاف',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'يرى أول مسار قذيفته قبل أن يطلقها.'},
- {id:'rage',n:'غضوب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'كلما نقصت صحته زاد ضرره، حتى مرة ونصف.'},
- {id:'medic',n:'طبيب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'يعالج فريقه كله في بداية دوره.'},
- {id:'diver',n:'غوّاص',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'إن سقط خارج الساحة عاد إليها مرة واحدة.'}];
-const PLAIN_KIND={id:'',n:'',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:''},kindOf=c=>KINDS.find(k=>k.id===c.kin)||PLAIN_KIND;
+ {id:'hopper',n:'قفّاز',hp:90,walk:1.7,jump:[3.4,6.3],push:1,tip:'يقفز أبعد وأعلى، ولا يؤذيه السقوط.',more:'يقفز أعلى من قبل، ورفسته تؤذي ضعفين.'},
+ {id:'stout',n:'مدرّع',hp:130,walk:1.2,jump:[2.3,4.6],push:.6,tip:'يتحمل أكثر، ولا تدفعه الضربات بعيدًا، لكنه بطيء.',more:'يدخل كل محطة بدرع يصدّ أول ضربة.'},
+ {id:'scope',n:'هدّاف',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'يرى أول مسار قذيفته قبل أن يطلقها.',more:'يرى المسار كاملًا، ويزيد ضرره الربع.'},
+ {id:'rage',n:'غضوب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'كلما نقصت صحته زاد ضرره، حتى مرة ونصف.',more:'يصل ضرره إلى الضعفين كلما نقصت صحته.'},
+ {id:'medic',n:'طبيب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'يعالج فريقه كله في بداية دوره.',more:'يعالج ضعف ما كان يعالجه.'},
+ {id:'diver',n:'غوّاص',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'إن سقط خارج الساحة عاد إليها مرة واحدة.',more:'يعود مرتين إن سقط، وبخسارة أقل.'}];
+const PLAIN_KIND={id:'',n:'',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:''},kindOf=c=>KINDS.find(k=>k.id===c.kin)||FOLK[c.kin]||PLAIN_KIND;
+/* من يظهر في الرحلة وحدها. npc: لا يلعب دورًا. bulk: نصف قطر جسمه، فتصيبه الضربة من بعيد. giant: الزعيم */
+const FOLK={camel:{id:'camel',folk:'الجمل',hp:170,walk:0,jump:[0,0],push:.3,tip:'',npc:1,bulk:15},boss:{id:'boss',folk:'الضبّ',hp:290,walk:1.4,jump:[2.6,6],push:.12,tip:'',giant:1,bulk:24}};
 /* ينظّف تشكيلة محفوظة أو قادمة من الخصم: أربعة أنواع بلا تكرار */
 const crew=l=>[...(Array.isArray(l)?l:[]),...KINDS.map(k=>k.id)].reduce((b,id)=>b.length<4&&!b.includes(id)&&KINDS.some(k=>k.id===id)?[...b,id]:b,[]);
 const anyCrew=()=>crew(KINDS.map(k=>[Math.random(),k.id]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]));
@@ -152,7 +154,9 @@ const ARMS=[
 const KIDS=[{id:'seed',R:26,D:23,kid:1,px:11,i:O(16,16,12,'#ff5a7c')},{id:'grape',R:26,D:20,kid:1,px:15,kids:{id:'seed',n:3},i:O(16,16,13,'#a56be0')},{id:'thorn',R:13,D:13,kid:1,grav:.25,px:13,dir:1,i:P('M4 28L26 6l4-4-6 10z','#7fc46b')},{id:'drip',R:24,D:24,kid:1,drill:62,px:12,i:P('M16 2q14 18 0 28Q2 20 16 2z','#9bd23c')},{id:'flame',R:0,D:8,kid:1,i:''},{id:'vortex',R:68,D:78,i:''},{id:'rock',R:46,D:42,px:30,i:O(16,16,14,'#7a3a3a')+O(11,12,3,'#54242c')+O(20,20,4,'#54242c')},{id:'ice',R:25,D:21,px:13,i:O(16,16,13,'#a9e6f7')+O(12,12,4,'#ffffff')},{id:'singular',R:120,D:62,fx:9,pal:2,i:''},{id:'magma',R:27,D:18,kid:1,i:''},{id:'spark',R:16,D:15,kid:1,grav:.5,fx:12,i:''},{id:'orb',R:42,D:26,i:''},
  /* like: صورته صورة ذلك السلاح. ما بعده يتحرك وحده بعد أن ينزل (انظر arsenal.js) */
  {id:'ostrich2',like:'ostrich'},{id:'scorp2',like:'scorp'},{id:'snake2',like:'snake'},{id:'snow2',like:'snow'},{id:'turret2',like:'turret'},{id:'light2',like:'light'},{id:'saw2',like:'saw'},{id:'pulsar2',like:'pulsar'},{id:'gas2',like:'gas'},
- {id:'bee',D:7,kid:1},{id:'drop',kid:1},{id:'egg',R:36,D:34,kid:1,px:20,i:O(16,17,10,'#fff1da')+O(12,13,2.4,'#e0c8a0')+O(19,20,2,'#e0c8a0')},{id:'pellet',R:12,D:22,grav:0},{id:'camel',like:'caravan'},{id:'shock',like:'hammer'},{id:'ringrock',like:'saturn'},{id:'shell',like:'bolt',R:40,D:28,dir:1}];
+ {id:'bee',D:7,kid:1},{id:'drop',kid:1},{id:'egg',R:36,D:34,kid:1,px:20,i:O(16,17,10,'#fff1da')+O(12,13,2.4,'#e0c8a0')+O(19,20,2,'#e0c8a0')},{id:'pellet',R:12,D:22,grav:0},{id:'camel',like:'caravan'},{id:'shock',like:'hammer'},{id:'ringrock',like:'saturn'},{id:'shell',like:'bolt',R:40,D:28,dir:1},
+ /* صخرة الضبّ في آخر الرحلة */
+ {id:'boulder',n:'صخرة',use:'charge',R:62,D:50,px:38,ammo:99,tip:'',i:P('M4 18L9 6l10-3 9 8 1 11-9 7-11-1z','#8a6a4a')+P('M9 6l10-3 3 8-9 3z','#b08a62')+P('M13 14l9-3 6 10-9 7z','#745638')}];
 const ALL=[...ARMS,...KIDS],ARM=Object.fromEntries(ALL.map((a,k)=>(a.k=k,[a.id,a])));for(const a of KIDS)if(a.like)a.i=ARM[a.like].i;
 /* ---------- الحقيبة ---------- */
 /* FREE مع كل لاعب دائمًا. RACK بقية الترسانة، ويختار منها كل لاعب 8 على ألا يزيد الثقيل (big) عن 3 */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>كثبان</title>
-<meta name="claude:search" content="Kuthban (Dunes) is an Arabic turn-based artillery game. Two teams of desert jerboas in coloured scarves pack a bag of 8 from 117 weapons and tools and fight on destructible terrain in ten settings, from dusk dunes to the moon. Players can name their jerboas. Play against the computer, two players on one device, or on two phones with a room code, by keyboard, mouse or touch. Phones play in landscape. لعبة قتال بالأدوار، مدفعية، يرابيع، بجوالين.">
+<meta name="claude:search" content="Kuthban (Dunes) is an Arabic turn-based artillery game. Two teams of desert jerboas in coloured scarves pack a bag of 8 from 117 weapons and tools and fight on destructible terrain in ten settings, from dusk dunes to the moon. Players can name their jerboas. Lead a caravan through four stations to a giant lizard boss, choosing a reward after each, or play a single match against the computer, two players on one device, or on two phones with a room code, by keyboard, mouse or touch. Phones play in landscape. لعبة قتال بالأدوار، مدفعية، يرابيع، بجوالين.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -17,6 +17,7 @@
     <div id="mid"><div id="clock"></div><div id="wind"><div><u id="wl"></u></div><div><u id="wr"></u></div></div><small id="wn">الرياح</small></div>
     <div class="team" id="tb"><span><bdi>القرمزي</bdi><bdi id="hb"></bdi></span><i><b id="bb"></b></i></div>
   </div>
+  <p id="goal" hidden></p>
   <div id="say" role="status" aria-live="polite"></div>
   <div id="tools">
     <button id="turnb" hidden aria-label="قلب الشاشة بين الأفقي والعمودي" title="قلب الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 7a7 7 0 0 1 10-2M17 1.5V5h-3.5"/></svg></button>
@@ -29,7 +30,7 @@
 <footer>
   <div id="menu">
     <fieldset id="envf"><legend>البيئة</legend><div id="envs"></div></fieldset>
-    <fieldset><legend>الخصم</legend><div class="seg" data-k="mode"><button data-v="cpu">الحاسوب</button><button data-v="duo">جهاز واحد</button><button data-v="net">جوالان بكود</button></div></fieldset>
+    <fieldset><legend>طريقة اللعب</legend><div class="seg" data-k="mode"><button data-v="trip">رحلة القافلة</button><button data-v="cpu">الحاسوب</button><button data-v="duo">جهاز واحد</button><button data-v="net">جوالان بكود</button></div></fieldset>
     <fieldset id="lvl"><legend>المستوى</legend><div class="seg" data-k="level"><button data-v="0">سهل</button><button data-v="1">متوسط</button><button data-v="2">صعب</button></div></fieldset>
     <fieldset id="szf"><legend>يرابيع كل فريق</legend><div class="seg" data-k="size"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></fieldset>
     <button class="alt" id="bagb">الحقيبة</button>
@@ -70,6 +71,12 @@
   </div>
   <div class="row"><button class="go" id="more">نزال جديد</button><button class="alt" id="leave">القائمة</button><p id="en" role="status"></p></div>
 </dialog>
+<dialog id="trek" aria-labelledby="rh">
+  <header><h2 id="rh" tabindex="-1"></h2><p id="rp"></p></header>
+  <div id="rmap"><canvas id="rm" role="img"></canvas><ol id="rl"></ol><ul id="rt" aria-label="الفريق"></ul></div>
+  <div id="rside"><div id="rc" role="group" aria-label="المكافآت"></div><div id="ra"></div></div>
+  <div class="row"><button class="go" id="rgo">انطلق</button><button class="alt" id="rx">القائمة</button><button class="alt" id="rnew">ابدأ من جديد</button><p id="rn" role="status"></p></div>
+</dialog>
 <dialog id="bag" aria-labelledby="bh">
   <header>
     <div id="btop"><h2 id="bh">حقيبتك</h2><div id="kits" role="group" aria-label="حقائب جاهزة"></div><button class="go" id="bgo">ابدأ النزال</button><button id="bx" aria-label="رجوع"><svg viewBox="0 0 24 24" style="margin:auto" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -94,6 +101,8 @@
 <script src="game.js"></script>
 <script src="arsenal.js"></script>
 <script src="brain.js"></script>
+<script src="trip.js"></script>
+<script src="road.js"></script>
 <script src="link.js"></script>
 <script src="net.js"></script>
 <script src="ui.js"></script>
