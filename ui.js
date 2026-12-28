@@ -1,7 +1,7 @@
 /* كثبان: القوائم والتحكم والحلقة الرئيسية */
 let sayT=0,seen='';
 function say(s,ms=0,tip=false){if(dry)return;clearTimeout(sayT);const e=$('say');e.classList.toggle('tip',tip);if(tip){const b=document.createElement('span');b.textContent=s;e.replaceChildren(b)}else e.textContent=s;e.classList.toggle('on',!!s);if(s&&ms)sayT=setTimeout(()=>e.classList.remove('on'),ms)}
-function show(v){on=v;for(const d of['bag','names','end','trek'])if($(d).open)$(d).close();$('menu').hidden=$('title').hidden=v;$('play').hidden=$('hud').hidden=!v;vault(false);seen='';layout();cue=turned}
+function show(v){on=v;for(const d of['bag','names','end','trek'])if($(d).open)$(d).close();$('menu').hidden=$('title').hidden=v;$('play').hidden=$('hud').hidden=!v;if(!v)$('goal').hidden=true;vault(false);seen='';layout();cue=turned}
 
 /* ---------- القائمة ---------- */
 $('envs').innerHTML=[`<button data-e="-1" style="background:conic-gradient(from 40deg,#e2355b,#ffb02e,#5fae46,#1f93bd,#6a5be0,#e2355b)">عشوائي</button>`,...ENVS.map((e,i)=>`<button data-e="${i}" style="background:linear-gradient(${e.sky[0]},${e.sky[1]} 28%,${e.sky[2]} 54%,${e.edge[0]} 55%,${e.edge[1]} 62%,${e.bands[0]} 63%,${e.bands[3]})">${e.n}</button>`)].join('');
