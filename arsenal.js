@@ -22,7 +22,8 @@ function tread(q,vx,rise=5){
 const slope=q=>{const h=x=>{let y=q.y-12;while(y<q.y+14&&!solid(x,y))y++;return y};return h(q.x+7)-h(q.x-7)};
 const gone2=q=>q.y>S.wl+4||q.x<-60||q.x>W+60;
 /* يرفع من غطّاه تراب جديد */
-const lift=(vy=0)=>{for(const c of alive()){let n=0;while(hits(c.x,c.y)&&n++<170)c.y--;if(n){c.ground=false;if(vy)c.vy=vy}}};
+/* side: من انغرس فيه عمود يُدفع إلى جانبه، فلا يصعد إلى رأسه */
+const lift=(vy=0,side=0)=>{for(const c of alive())if(pop(c,side,140)&&vy)c.vy=vy};
 /* ما يحمل صورة حركته: يُرسل فرق الموضع بدل السرعة ليبدو سلسًا عند الخصم */
 const DRIFT=new Set(['ostrich2','scorp2','snake2','snow2','saw2','gas2','camel','shock','ringrock','eagle','whale','roc','locust','bubble','sun','stomp','acidrain','drop']);
 
@@ -118,7 +119,7 @@ Object.assign(MOVERS,{
    for(const c of alive()){const d=Math.abs(c.x-q.x);if(d<100&&c.y>q.ty-90&&c.y<q.ty+60){shove(c,(c.x<q.x?-1:1)*5,-5*up());hurt(c,ARM.stomp.D*(1-d/190))}}}
   else if(a>q.at+26)q.y-=15;return a>q.at+90},
  obelisk(q){
-  q.age++;q.s=(q.s||9)+.5;q.y+=q.s;if(q.y<q.ty)return;boom(q.x,q.ty,ARM.obelisk);carve(q.x,q.ty+34,13,15,q.x,q.ty-96);lift(-3);return true},
+  q.age++;q.s=(q.s||9)+.5;q.y+=q.s;if(q.y<q.ty)return;boom(q.x,q.ty,ARM.obelisk);carve(q.x,q.ty+34,13,15,q.x,q.ty-96);lift(-3,1);return true},
  acidrain(q){const a=++q.age;q.x+=q.d*2.3;if(a>16&&a%8===0&&a<150){const x=clamp(q.x+rnd(34,-34),2,W-2);S.shots.push(make('drip',x,above(x),0,6))}return a>160},
  drum(q){if(++q.age%36===2){mark(q.x,q.y,6,5,2);for(const c of prey(q))if(Math.hypot(c.x-q.x,c.y-q.y)<420){shove(c,rnd(3.4,-3.4),-5.4*up());hurt(c,ARM.drum.D)}}return q.age>80}});
 
@@ -127,7 +128,7 @@ const TICK={split(q){if(q.age%20||(q.g|0)>=ARM.split.split)return;q.g=(q.g|0)+1;
 const LAND={
  boomer(q){puff(q.x,q.y,6,'#c9803f',2)},
  hour(q){let y=q.y;for(let k=0;k<20&&solid(q.x,y+8);k++)y--;S.picks.push({x:clamp(q.x,4,W-4)|0,y:y|0,k:'hour',due:S.turn+1,by:q.by});SFX.plant();say('ستنفجر الساعة في نهاية دور الخصم',1800)},
- stake(q){const v=Math.hypot(q.vx,q.vy)||1,a=q.vx/v,b=q.vy/v,[o,d]=closest(q,alive().filter(c=>c.id!==q.by||q.age>14));if(o&&d<24){shove(o,a*4,b*3-3);hurt(o,ARM.stake.D);mark(q.x,q.y,6,0,4)}else{carve(q.x+a*8,q.y+b*8,5,15,q.x-a*34,q.y-b*34);lift()}},
+ stake(q){const v=Math.hypot(q.vx,q.vy)||1,a=q.vx/v,b=q.vy/v,[o,d]=closest(q,alive().filter(c=>c.id!==q.by||q.age>14));if(o&&d<24){shove(o,a*4,b*3-3);hurt(o,ARM.stake.D);mark(q.x,q.y,6,0,4)}else{carve(q.x+a*8,q.y+b*8,5,15,q.x-a*34,q.y-b*34);lift(0,1)}},
  dice(q){const n=1+rnd(6)|0;S.parts.push({k:'txt',x:q.x,y:q.y-40,vx:0,vy:-.6,l:100,m:100,s:'🎲 '+n,c:'#ffd147'});boom(q.x,q.y,{R:24+n*16,D:24+n*12})},
  genie(q){
   const x=clamp(q.x,20,W-20),y=q.y,k=rnd(6)|0;mark(x,y,6,4,0);say(['أمطر الجني نيازك!','استدعى الجني عاصفة!','أطلق الجني إعصارًا!','فتح الجني ثقبًا أسود!','فجّر الجني نجمًا!','أشعل الجني السماء!'][k],1800);

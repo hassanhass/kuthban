@@ -63,7 +63,7 @@ function logIn(v){const L=blank();if(!Array.isArray(v))return L;const list=(a,m)
 function netShot(){
   const i=Math.round;return{p:PH.indexOf(S.phase),t:S.t|0,ti:S.time|0,ac:S.act,cu:S.cur,tn:S.turn,w:S.wind,l:i(S.wl),ar:ARM[S.arm].k,cg:S.charging?1:0,pw:i((S.p||0)*100),lg:logOut(S.log),la:S.last.map(v=>+v.toFixed(2)),ix:S.idx,
    am:S.ammo.map(m=>ARMS.map(a=>few(m[a.id])).join('')),
-   ch:S.chars.map(c=>[i(c.x),i(c.y),c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1)]),
+   ch:S.chars.map(c=>[i(c.x*10)/10,Math.floor(c.y*10)/10,c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1)]),
    sh:S.shots.filter(q=>!(q.wait>0)).slice(0,34).map(q=>[ARM[q.id].k,i(q.x),i(q.y),i(q.vx*10),i(q.vy*10),q.age]),
    pk:S.picks.slice(0,12).map(p=>[i(p.x),i(p.y),Math.max(0,PK.indexOf(p.k)),p.on?1:0,p.due|0,(p.by??-1)+1])}}
 function netState(s){
@@ -79,7 +79,7 @@ function netState(s){
   S.picks=Array.isArray(s.pk)?s.pk.slice(0,12).map(v=>({x:num(v[0],0,W),y:num(v[1],-900,H),k:PK[num(v[2],0,3)|0],on:v[3]?1:0,arm:0,due:num(v[4],0,9999)|0,by:(num(v[5],0,8)|0)-1})):[];
   if(S.phase==='over'){if(was!=='over'){const a=alive(0).length,b=alive(1).length;over(a?b?-1:0:b?1:-1)}return}
   if(S.turn!==tn||S.cur!==cur){for(const k in keys)keys[k]=0;cam.pan=null;S.ai=null;S.rest=REST;S.tilt=0;SFX.turn();say((cue?'أدر الجوال أفقيًا. ':'')+whose(),cue?2800:1900);cue=false}
-  if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=c.jam=c.dig=c.wing=0;c.ground=false;c.mv=-99}S.shots=[];S.charging=false;S.calm=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}
+  if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=c.jam=c.dig=c.wing=0;c.mv=-99}S.shots=[];S.charging=false;S.calm=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}
 }
 function netPuppet(){
   for(const c of S.chars){if(c.shk)c.shk--;if(c.dead||c.tx===undefined)continue;const a=c.tx-c.x,b=c.ty-c.y,k=Math.hypot(a,b)>170?1:.3;c.x+=a*k;c.y+=b*k;if(c.walk){c.mv=S.f;if(S.f%11===0)SFX.walk()}}
@@ -95,6 +95,7 @@ function netSend(){
 function netTick(){
   if(net.gone&&Date.now()-net.gone>2500&&!S.hold&&S.phase!=='menu'&&S.phase!=='over'){S.hold=true;for(const k in keys)keys[k]=0;S.charging=false;say('انقطع الخصم. ننتظر عودته بالكود '+net.code,9e5)}
   if(net.t===null&&Date.now()-net.at>12000){toMenu();return netSay('لا يوجد نزال بهذا الكود الآن. تأكد من الأرقام وأن صفحة خصمك مفتوحة.')}
-  if(++net.n%3)return;
+  /* نهاية الدور تُرسل في إطارها نفسه، قبل أن يصير هذا الجوال عارضًا */
+  if(++net.n%3&&!net.fin)return;
   if(net.gen&&(net.fin||(auth()&&S.phase!=='menu'))){net.fin=false;net.rev++;net.s=netShot();net.cn=S.carves.length;netSend()}else if(net.dirty)netSend();
 }

@@ -119,20 +119,21 @@ const tidy=s=>typeof s==='string'?[...s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').repl
 const called=(t,i)=>((net?(t===net.t?names[0]:net.nm):names[t])?.[i]||'').trim()||TEAMS[t].names[i];
 const rename=()=>S.chars.forEach(c=>c.n=called(c.t,c.id>>1));
 const born=(id,t,x,y,face)=>({id,t,n:called(t,id>>1),hp:100,x,y,vx:0,vy:0,face,el:.6,ground:false,mv:-99});
-function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th})=>({id,t,n,hp,x:Math.round(x),y:Math.floor(y),face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
+function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th})=>({id,t,n,hp,x:Math.round(x*100)/100,y:Math.floor(y*100)/100,face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
 function store(){if(net)return;saved=S.phase==='over'?null:pack();try{saved?localStorage.setItem('kuthban.save',JSON.stringify(saved)):localStorage.removeItem('kuthban.save')}catch{}}
 function unpack(d){
   Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[],log:d.log?.d?d.log:blank(d.turn)});build(d.seed,d.env|0);
   for(const c of d.carves){S.carves.push(c);cut(c,false)}
   for(const k of['wl','turn','cur','idx','last','wind','act','ammo','picks','cairns'])S[k]=d[k];
   for(const a of S.ammo)for(const w of ARMS)a[w.id]??=0;
-  S.chars=d.chars.map(c=>({...c,vx:0,vy:0,ground:false,mv:-99}));show(true);ready();
+  S.chars=d.chars.map(c=>({...c,vx:0,vy:0,ground:true,mv:-99}));show(true);ready();
 }
 function begin(){fresh();show(true);turn()}
 function toMenu(){if(net)netLeave();S.phase='menu';S.act=null;S.shots=[];S.charging=false;S.hold=false;show(false);say('');menuState()}
 function turn(note=''){
   closeTurn();const a=alive(0).length,b=alive(1).length;if(!a||!b)return over(a?0:b?1:-1);
-  if(net)net.fin=true;
+  /* من سلّم الدور يعرض ما يصله من الخصم. إلى أن يصله شيء تبقى اليرابيع حيث استقرت، لا حيث كانت في آخر رسالة قديمة */
+  if(net){net.fin=true;for(const c of S.chars){c.tx=c.x;c.ty=c.y;c.walk=false}}
   const was=me();if(was)was.root=was.diz=0;S.hot=0;
   S.turn++;S.cur=1-S.cur;const mine=S.chars.filter(c=>c.t===S.cur);let k=S.idx[S.cur],c=null;
   /* السمّ يؤلم في بداية كل دور للفريق، ولا يقتل */
@@ -174,7 +175,7 @@ function hurt(c,d,raw,src){
 function settle(){S.phase='settle';S.calm=0;S.charging=false}
 const falloff=(d,A)=>{const g=A.R*1.5+8;return d<g?Math.min(1,(1-d/g)*1.25):0};
 function boom(x,y,A,skip,kind=0){
-  if(A.mound){carve(x,y-12,A.mound,4);for(const c of alive()){let n=0;while(hits(c.x,c.y)&&n++<170)c.y--;c.ground=false}return}
+  if(A.mound){carve(x,y-12,A.mound,4);for(const c of alive()){pop(c,0,140);c.ground=false}return}
   carve(x,y,A.R,A.soft?14:A.ice?7:A.fx||kind,A.fx===12?rnd(8)|0:A.tag==='root'?1:A.tag?2:A.pal||0);
   for(const c of alive()){if(c===skip)continue;const d=Math.hypot(c.x-x,c.y-y),k=falloff(d,A);if(!k)continue;const u=d||1,s=(2.5+7.5*k)*RULES.push;
     c.vx+=(c.x-x)/u*s;c.vy+=(c.y-y)/u*s-2.2;c.ground=false;c.knock=true;c.dig=0;c.chute=0;if(A.ice)c.ice=1;if(A.tag)c[A.tag]=1;hurt(c,A.D*k)}
@@ -196,17 +197,26 @@ function tilt(c){
   if(k===1)c.el=clamp(degOf(c)+d,-83,86)*DEG;else if(k>15)c.el=clamp(c.el+d*Math.min(.026,(k-15)*.0007),-83*DEG,86*DEG)}
 function burst(c){c.bomb=0;const x=c.x,y=c.y;c.vx*=-.3;c.vy=-3.5;boom(x,y,ARM.dash,c)}
 function rest(c){c.ground=true;c.knock=false;c.chute=0;c.vx=c.vy=0}
+/* من صار داخل الأرض يخرج إلى أقرب فراغ، وإلا حُفر له. side: الجانب أولى من الأعلى. ox وoy إزاحة في الرسم تتلاشى، فيُرى ينزلق ولا يقفز */
+function pop(c,side=0,max=40){
+  if(!hits(c.x,c.y))return false;const{x,y}=c;c.ground=false;
+  for(let k=1;k<=max;k++)for(const[a,b]of side?[[-k,0],[k,0],[0,-k]]:[[0,-k],[-k/2,0],[k/2,0]])if(x+a>EDGE&&x+a<W-EDGE&&!hits(x+a,y+b)){c.x=x+a;c.y=y+b;c.ox=(c.ox||0)-a;c.oy=(c.oy||0)-b;return true}
+  carve(x,y,R+5,1);return true}
 /* محشور في الهواء بلا تقدّم: نوقف سرعته، ثم نوسّع حوله، ثم نقذفه نحو الوسط، ثم نضعه على السطح. بدونه يتجمد الدور */
 function unjam(c){
   const d=c.x<W/2?1:-1;c.jn=0;c.jam=(c.jam|0)+1;
   if(c.jam===1)c.vx=c.vy=0;else if(c.jam===2)carve(c.x,c.y,R+6,1);else if(c.jam<5){c.vx=d*3;c.vy=-6}
   else{c.x=clamp(c.x,EDGE,W-EDGE);c.y=Math.min(surf(c.x|0)-R-1,S.wl+8);c.vx=c.vy=0;if(c.jam>6)hits(c.x,c.y+2)?rest(c):drown(c)}}
+/* أهدأ ارتداد من حافة الساحة يبلغ أرضًا، فيهبط قرب الحافة ولا يعود إلى حيث كان */
+function fence(c,d){
+  for(const v of[2,2.8,3.6,4.5]){let x=c.x,y=c.y,q=c.vy;for(let n=0;n<260&&y<S.wl-R;n++){x+=d*v;y+=q;q+=GR;if(hits(x,y)){if(q>0&&surf(clamp(x+d*40|0,0,W-1))<S.wl-R&&normal(x,y,R+3)[0]*d>-.3)return v;break}}}
+  return Math.max(4.5,Math.abs(c.vx)*RULES.edge)}
 function moveChar(c){
   if(c.dead)return;if(c.shk)c.shk--;
   /* بساط الريح: يطير ثم يهبط ببطء */
   if(c.dig&&c.wing){const[a,b]=c.dd,x=c.x+a*5,y=c.y+b*5;c.dig--;c.vx=c.vy=0;c.ground=false;if(!hits(x,y)){c.x=x;c.y=y}else if(!hits(x,c.y))c.x=x;else if(!hits(c.x,y))c.y=y;else c.dig=0;c.x=clamp(c.x,EDGE,W-EDGE);if(c.y>S.wl)return drown(c);if(!c.dig){c.wing=0;c.chute=1}return}
   if(c.dig){const[a,b]=c.dd;if(c.dig%2===0)carve(c.x+a*8,c.y+b*8,15,1);c.x+=a*3.6;c.y=Math.min(c.y+b*3.6,RULES.bed-R-3);c.dig--;c.vx=c.vy=0;c.ground=false;if(c.y>S.wl)drown(c);return}
-  if(c.ground){if(hits(c.x,c.y+1)){if(c.y>S.wl+2)drown(c);return}c.ground=false;c.vx=c.vy=0;c.still=0}
+  if(c.ground){if(hits(c.x,c.y+1)){if(c.y>S.wl+2)drown(c);else pop(c);return}c.ground=false;c.vx=c.vy=0;c.still=0}
   c.vy+=GR;if(c.chute)c.vy=Math.min(c.vy,2);const n=Math.ceil(Math.max(Math.abs(c.vx),Math.abs(c.vy))/3)||1,ox=c.x,oy=c.y;
   if(c.bomb&&alive(1-c.t).some(o=>Math.hypot(o.x-c.x,o.y-c.y)<24))return burst(c);
   for(let i=0;i<n;i++){const x=c.x+c.vx/n,y=c.y+c.vy/n;
@@ -215,11 +225,11 @@ function moveChar(c){
     const[a,b]=normal(x,y,R+3),v=c.vx*a+c.vy*b;
     if(v<0){const e=c.knock?.32:0,fr=c.knock?(E.slip?.96:.82):E.slip?.8:.6;c.vx=(c.vx-(1+e)*v*a)*fr;c.vy=(c.vy-(1+e)*v*b)*fr;if(-v>RULES.fall&&!c.bomb){hurt(c,(-v-RULES.fall)*7);puff(c.x,c.y+R,8,E.edge[1],2)}else if(-v>2.4)SFX.land()}
     if(hits(c.x,c.y)){c.x+=a;c.y+=b}
-    if(b<-.3&&(!c.knock||Math.hypot(c.vx,c.vy)<1.3)){let k=0;while(k<5&&!hits(c.x,c.y+1)){c.y++;k++}if(hits(c.x,c.y+1))rest(c)}
+    if(b<-.3&&!hits(c.x,c.y)&&(!c.knock||Math.hypot(c.vx,c.vy)<1.3)){let k=0;while(k<5&&!hits(c.x,c.y+1)){c.y++;k++}if(hits(c.x,c.y+1))rest(c)}
     break}
-  c.still=Math.hypot(c.x-ox,c.y-oy)<.35?(c.still|0)+1:0;if(c.still>25&&hits(c.x,c.y+2)){rest(c);let k=0;while(!hits(c.x,c.y+1)&&k++<8)c.y+=.5}
+  c.still=Math.hypot(c.x-ox,c.y-oy)<.35?(c.still|0)+1:0;if(c.still>25&&hits(c.x,c.y+2)){pop(c);rest(c);let k=0;while(!hits(c.x,c.y+1)&&k++<8)c.y+=.5}
   /* حافتا الساحة تردّان من يطير إليهما. من ينزلق على الساحل ببطء يسقط في الماء */
-  if(RULES.edge&&(c.x<EDGE&&c.vx<-1.5||c.x>W-EDGE&&c.vx>1.5)&&!hits(c.x,c.y+5)){const d=c.x<W/2?1:-1;c.vx=d*Math.max(4.5,Math.abs(c.vx)*RULES.edge);c.vy=Math.min(c.vy,-4*Math.sqrt(GR/.2));puff(c.x,c.y,10,E.edge[0],3);SFX.land()}
+  if(RULES.edge&&(c.x<EDGE&&c.vx<-1.5||c.x>W-EDGE&&c.vx>1.5)&&!hits(c.x,c.y+5)){const d=c.x<W/2?1:-1;c.vy=Math.min(c.vy,-4*Math.sqrt(GR/.2));c.vx=d*fence(c,d);puff(c.x,c.y,10,E.edge[0],3);SFX.land()}
   if(Math.abs(c.x-c.jx)+Math.abs(c.y-c.jy)<9){if(++c.jn>80&&!c.ground)unjam(c)}else{c.jx=c.x;c.jy=c.y;c.jn=0}
   if(c.y>S.wl+6||c.x<-90||c.x>W+90)drown(c);
 }
@@ -278,7 +288,7 @@ const MOVERS={
  tornado(q){const a=++q.age,y0=Math.min(surf(clamp(q.x,0,W-1)),S.wl);q.x+=q.vx;q.y+=(y0-q.y)*.2;if(a%15===0&&y0<S.wl)carve(q.x,q.y+4,16,1);const end=a>270||q.x<10||q.x>W-10;
   for(const c of alive())if(c.id!==q.by&&Math.abs(c.x-q.x)<56&&c.y<q.y+26&&c.y>q.y-330){if(end){shove(c,q.d*7.5,-5);continue}c.ground=false;c.knock=true;c.dig=0;c.vx=clamp(c.vx+(q.x-c.x)*.03+Math.cos(a/5)*1.1,-6,6);c.vy=clamp(c.vy-.55-GR,-6,6);if(a%26===0)hurt(c,ARM.tornado.D)}
   return end},
- volcano(q){const a=++q.age;if(a===1){for(const[x,y,r]of[[0,-2,38],[-34,14,30],[34,14,30]])carve(q.x+x,q.y+y,r,4);q.y-=38;for(const c of alive()){let n=0;while(hits(c.x,c.y)&&n++<170)c.y--;c.ground=false}}
+ volcano(q){const a=++q.age;if(a===1){for(const[x,y,r]of[[0,-2,38],[-34,14,30],[34,14,30]])carve(q.x+x,q.y+y,r,4);q.y-=38;for(const c of alive()){pop(c,0,140);c.ground=false}}
   if(a===30)boom(q.x,q.y,{R:28,D:22});if(a>30&&a<165&&a%6===0){const k=Math.sqrt(GR/.2);S.shots.push(make('magma',q.x,q.y-12,rnd(5.8,-5.8),-rnd(11.5,7)*k));if(a%24===0)S.shots.push(Object.assign(make('flame',q.x,q.y-14,rnd(3,-3),-rnd(6,4)*k),{ttl:170}))}
   if(a>176){boom(q.x,q.y+8,{R:66,D:46});return true}},
  tsunami(q){const a=++q.age;q.x+=q.vx;q.y=S.wl-250;const d=Math.sign(q.vx);if(a%9===0&&q.x>0&&q.x<W){const y0=surf(q.x);if(y0>q.y&&y0<S.wl)carve(q.x,y0,15,1)}
@@ -398,6 +408,7 @@ function physics(){
 function step(){
   S.f++;if(S.shake)S.shake=S.shake<.3?0:S.shake*.88;
   for(const p of S.parts){p.l--;p.x+=p.vx;p.y+=p.vy;if(p.k==='dot')p.vy+=GR*.45;else if(p.k==='streak'){p.vy+=p.g||0;p.vx*=.965;p.vy*=.965}else if(p.k==='smoke'){p.vx*=.97;p.vy*=.975}}if(S.flash&&--S.flash.l<=0)S.flash=null;S.parts=S.parts.filter(p=>p.l>0);
+  for(const c of S.chars)if(c.ox||c.oy){c.ox*=.8;c.oy*=.8;if(Math.abs(c.ox)+Math.abs(c.oy)<.5)c.ox=c.oy=0}
   if(S.hold)return;
   if(net&&!auth())return S.phase!=='menu'&&netPuppet();
   physics();
@@ -463,7 +474,7 @@ function decor(p){cx.save();cx.translate(p.x,p.y+5);cx.scale(p.s,p.s);DECOR[E.de
 function sprite(id,x,y,s,a){const A=ARM[id];if(!A.img?.complete||!A.img.naturalWidth)return oval(x,y,s*.35,s*.35,0,'#e2355b');cx.save();cx.translate(x,y);cx.rotate(a);cx.drawImage(A.img,-s/2,-s/2,s,s);cx.restore()}
 function jerboa(c){
   const t=TEAMS[c.t].c,air=!c.ground,hop=c.ground&&S.f-c.mv<5?Math.abs(Math.sin(S.f/4.5))*5:calmMotion||c.ice?0:Math.sin(S.f/26+c.id*2)*.6,wag=calmMotion||c.ice?0:Math.sin(S.f/19+c.id)*4;
-  cx.save();cx.translate(c.x,c.y-hop);cx.scale(c.face,1);if(c.knock)cx.rotate(clamp((c.vx||0)*.09*c.face,-.7,.7));if(c.shk)cx.translate(Math.sin(S.f)*1.5,0);
+  cx.save();cx.translate(c.x+(c.ox||0),c.y-hop+(c.oy||0));cx.scale(c.face,1);if(c.knock)cx.rotate(clamp((c.vx||0)*.09*c.face,-.7,.7));if(c.shk)cx.translate(Math.sin(S.f)*1.5,0);
   cx.lineCap='round';cx.strokeStyle='#a8693c';cx.lineWidth=2.6;cx.beginPath();cx.moveTo(-8,6);cx.bezierCurveTo(-22,12,-20,-8,-30,-7+wag);cx.stroke();oval(-31,-8+wag,5,3,.5,'#3a1a1c');oval(-34,-10+wag,3.5,2.4,.5,'#fff');
   cx.strokeStyle='#b97a48';cx.lineWidth=4;cx.beginPath();if(air){cx.moveTo(-5,7);cx.lineTo(-10,14);cx.lineTo(-3,17)}else if(c.kick){cx.moveTo(-2,6);cx.lineTo(10,8);cx.lineTo(22,2)}else{cx.moveTo(-6,5);cx.lineTo(-7,10+hop*.6);cx.lineTo(5,10+hop)}cx.stroke();
   oval(-2,1,11.5,10,-.2,'#d9995f');oval(-6,4,7,6.5,.2,'#c58049');oval(4,4,6,6.5,0,'#fff0d8');
@@ -548,7 +559,7 @@ function draw(){
     if(A.use==='charge'&&S.last[S.cur]&&human()){const l=30+S.last[S.cur]*75;line('#270a19',3,c.x+a*l-b*9,c.y-3+b*l+a*9,c.x+a*l+b*9,c.y-3+b*l-a*9);tag(Math.round(S.last[S.cur]*100)+'%',l,-24,'#270a1999',11)}
     if(human())tag(S.charging?Math.round(S.p*100)+'%':degOf(c)+'°',112+px(20),0,S.charging?'#b8123a':'#270a19',15)}
   S.parts.forEach(part);wave(S.wl,E.liq[0]+'e6',0);
-  if(S.phase!=='menu'){const fs=clamp(13/z,12,22);for(const o of list)label(o.n+' '+o.hp,o.x,o.y-40-fs*.5,TEAMS[o.t].c,fs);
+  if(S.phase!=='menu'){const fs=clamp(13/z,12,22);for(const o of list)label(o.n+' '+o.hp,o.x+(o.ox||0),o.y+(o.oy||0)-40-fs*.5,TEAMS[o.t].c,fs);
     if(c&&!c.dead&&(S.phase==='ready'||S.phase==='aim')){const y=c.y-52-fs*1.4+(calmMotion?0:Math.sin(S.f/9)*4);poly('#ffd147',c.x-9,y-11,c.x+9,y-11,c.x,y+1)}}
   cx.setTransform(dpr,0,0,dpr,0,0);weather();if(S.flash){cx.globalAlpha=Math.min(calmMotion?.2:.78,S.flash.l/30);cx.fillStyle=S.flash.c;cx.fillRect(0,0,vw,vh);cx.globalAlpha=1}
   if(S.phase!=='menu')for(const o of list){const x=(o.x-cam.x)*z+vw/2,y=clamp((o.y-cam.y)*z+vh/2,130,vh-70);if(x>-8&&x<vw+8)continue;const s=x<0?1:-1,e=x<0?6:vw-6;poly('#fff',e-s*2,y,e+s*15,y-11,e+s*15,y+11);poly(TEAMS[o.t].c,e+s,y,e+s*13,y-8,e+s*13,y+8)}
