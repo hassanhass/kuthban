@@ -33,7 +33,7 @@
     <fieldset id="lvl"><legend>المستوى</legend><div class="seg" data-k="level"><button data-v="0">سهل</button><button data-v="1">متوسط</button><button data-v="2">صعب</button></div></fieldset>
     <fieldset id="szf"><legend>يرابيع كل فريق</legend><div class="seg" data-k="size"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></fieldset>
     <button class="alt" id="bagb">الحقيبة</button>
-    <button class="alt" id="nameb">أسماء اليرابيع</button>
+    <button class="alt" id="nameb"><canvas aria-hidden="true"></canvas><span>فريقك</span></button>
     <button class="go" id="start">ابدأ النزال</button>
     <button class="alt" id="resume" hidden>تابع النزال السابق</button>
     <div id="netbox" hidden>
@@ -57,7 +57,7 @@
 </footer>
 <dialog id="help">
   <h2 id="dh">استراحة</h2>
-  <p id="dp">أسقط يرابيع الخصم كلها، بالإصابة أو خارج الساحة. كل انفجار يحفر الأرض، وبعد عدة أدوار يبدأ الماء بالارتفاع. لكل فريق حقيبة من 8 أسلحة يختارها قبل النزال، وقد تهبط أسلحة أخرى من السماء. المؤقّت يتوقف ما دامت الحقيبة مفتوحة.</p>
+  <p id="dp">أسقط يرابيع الخصم كلها، بالإصابة أو خارج الساحة. كل انفجار يحفر الأرض، وبعد عدة أدوار يبدأ الماء بالارتفاع. لكل يربوع في فريقك قدرة تختارها من زر «فريقك». لكل فريق حقيبة من 8 أسلحة يختارها قبل النزال، وقد تهبط أسلحة أخرى من السماء. المؤقّت يتوقف ما دامت الحقيبة مفتوحة.</p>
   <dl id="dk"></dl>
   <div class="row"><button class="go" id="back">متابعة</button><button class="alt" id="again">نزال جديد</button><button class="alt" id="home">القائمة</button></div>
 </dialog>
@@ -80,10 +80,13 @@
   <div id="stock"></div>
 </dialog>
 <dialog id="names" aria-labelledby="nh">
-  <h2 id="nh">أسماء اليرابيع</h2>
-  <p id="np"></p>
-  <div id="roster"></div>
-  <div class="row"><button class="go" id="nok">تم</button><button class="alt" id="nreset">الأسماء الأصلية</button></div>
+  <header><h2 id="nh">فريقك</h2><div class="pair" id="ns" role="group" aria-label="الفريق"></div><div class="row"><button class="alt" id="nmix">تشكيلة عشوائية</button><button class="alt" id="nreset">الأسماء الأصلية</button><button class="go" id="nok">تم</button></div></header>
+  <div id="crew">
+    <div id="slots" role="group" aria-label="اليرابيع"></div>
+    <label for="nm">الاسم<input id="nm" maxlength="12" autocomplete="off"></label>
+    <p id="np" role="status"></p>
+  </div>
+  <div id="breeds" role="group" aria-label="نوع اليربوع"></div>
 </dialog>
 <script src="data.js"></script>
 <script src="sound.js"></script>

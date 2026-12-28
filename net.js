@@ -2,7 +2,7 @@
    تغييرات الأرض قائمة مرقّمة: كل طرف يعلن كم وصله منها، فيُعاد إرسال الناقص تلقائيًا. */
 const PH=['menu','ready','aim','retreat','settle','over'],PK=['water','sack','mine','hour'];
 /* رقم النسخة يتغير كلما تغيرت الأسلحة أو شكل الرسالة، فلا يلتقي جهازان بنسختين مختلفتين */
-const NETV=4,FLAGS=[['dead',1],['ground',2],['ice',4],['sh',8],['knock',16],['root',64],['diz',128],['hex',256],['th',512],['wing',1024],['chute',2048]];
+const NETV=5,FLAGS=[['dead',1],['ground',2],['ice',4],['sh',8],['knock',16],['root',64],['diz',128],['hex',256],['th',512],['wing',1024],['chute',2048],['wet',4096]];
 const few=n=>n>50?'z':Math.min(34,n|0).toString(36),many=s=>s==='z'?99:parseInt(s,36)||0;
 const num=(v,a,b,d=0)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 const netSay=s=>{$('netmsg').textContent=s};
@@ -16,7 +16,7 @@ async function netOpen(code,host){
   let r;try{r=await(p2p?api.join('g'+code,host):api.join('g'+code))}catch(e){if(mine!==netTry)return;if(p2p&&e?.code==='taken')return netOpen(netCode(),true);
     if(p2p)return netSay(e?.code==='no_route'?'وُجد النزال لكن الجوالين لم يتصلا. اتصلا بالواي فاي نفسه ثم حاولا مجددًا.':e?.code==='old'?'هذا المتصفح لا يدعم اللعب بكود. جرّب متصفحًا أحدث.':'تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.');return netSay(e?.code==='limit_reached'?'الغرف ممتلئة الآن، حاول بعد قليل.':lan?'تعذّر الاتصال. تأكد أن الجوال على الواي فاي نفسه وأن اللعبة ما زالت تعمل على الجهاز.':'تعذّر فتح الغرفة. تأكد أن اللعبة مشتركة معك وأنك مسجّل الدخول.')}
   if(mine!==netTry)return r.leave();
-  net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],bg:null,n:0,ok:true,dirty:true,gone:0,at:Date.now()};
+  net={code,r,t:host?0:null,gen:0,rev:0,ack:0,peer:null,cn:0,s:null,nm:[],bg:null,kd:null,n:0,ok:true,dirty:true,gone:0,at:Date.now()};
   try{localStorage.setItem('kuthban.code',code)}catch{}
   if(host){netSay(p2p&&location.protocol==='https:'?`يفتح صديقك \u2066${(location.host+location.pathname).replace(/\/(index\.html)?$/,'')}\u2069 ويكتب الكود. اترك هذه الصفحة مفتوحة.`:'بانتظار صديقك. اترك هذه الصفحة مفتوحة.');$('shown').textContent=code}else netSay('دخلت الغرفة، بانتظار صاحب الكود…');
   menuState();r.onPeers(c=>net?.r===r&&netPeers(c.peers),()=>{if(net?.r===r){toMenu();netSay('انقطع الاتصال بالغرفة.')}});netSend();
@@ -37,6 +37,7 @@ function netPeers(peers){
 function netStart(){net.gen++;if(S.phase!=='menu')S.cur=1-net.t;const t=net.t;fresh();S.cur=1-t;net.ack=0;net.cn=0;net.ok=true;show(true);turn()}
 function netGet(g){
   if(Array.isArray(g.nm)){const nm=g.nm.slice(0,4).map(tidy);if(nm.join('|')!==net.nm.join('|')){net.nm=nm;rename()}}
+  if(Array.isArray(g.kd))net.kd=crew(g.kd.map(k=>KINDS[k]?.id));
   if(Array.isArray(g.bg))net.bg=sane(g.bg.map(k=>ARMS[k]?.id));
   if(net.t===0&&net.gen===0&&S.phase==='menu'){if(num(g.gen,0,1e6)===0)return netStart()}
   const gen=num(g.gen,0,1e6),sd=num(g.sd,0,1e9);
@@ -44,7 +45,7 @@ function netGet(g){
     if(!g.s||!Array.isArray(g.s.ch))return;
     net.gen=gen;net.rev=-1;net.ack=0;opt.size=num(g.z,2,4,3)|0;
     Object.assign(S,{shots:[],parts:[],picks:[],cairns:[],carves:[],wl:760,charging:false,log:blank(),turn:-1,ai:null,phase:'ready',last:[0,0]});build(sd,num(g.ev,0,ENVS.length-1)|0);
-    S.chars=g.s.ch.slice(0,8).map((c,i)=>born(i,c[6]?1:0,num(c[0],-200,W+200),num(c[1],-900,H+200),c[2]<0?-1:1));
+    S.chars=g.s.ch.slice(0,8).map((c,i)=>born(i,c[6]?1:0,num(c[0],-200,W+200),num(c[1],-900,H+200),c[2]<0?-1:1,KINDS[(num(c[8],0,KINDS.length)|0)-1]?.id));
     if($('help').open)$('help').close();show(true);
   }
   if(gen!==net.gen||!gen){if(net.ack){net.ack=0;net.dirty=true}return}
@@ -63,7 +64,7 @@ function logIn(v){const L=blank();if(!Array.isArray(v))return L;const list=(a,m)
 function netShot(){
   const i=Math.round;return{p:PH.indexOf(S.phase),t:S.t|0,ti:S.time|0,ac:S.act,cu:S.cur,tn:S.turn,w:S.wind,l:i(S.wl),ar:ARM[S.arm].k,cg:S.charging?1:0,pw:i((S.p||0)*100),lg:logOut(S.log),la:S.last.map(v=>+v.toFixed(2)),ix:S.idx,
    am:S.ammo.map(m=>ARMS.map(a=>few(m[a.id])).join('')),
-   ch:S.chars.map(c=>[i(c.x*10)/10,Math.floor(c.y*10)/10,c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1)]),
+   ch:S.chars.map(c=>[i(c.x*10)/10,Math.floor(c.y*10)/10,c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1),KINDS.findIndex(k=>k.id===c.kin)+1]),
    sh:S.shots.filter(q=>!(q.wait>0)).slice(0,34).map(q=>[ARM[q.id].k,i(q.x),i(q.y),i(q.vx*10),i(q.vy*10),q.age]),
    pk:S.picks.slice(0,12).map(p=>[i(p.x),i(p.y),Math.max(0,PK.indexOf(p.k)),p.on?1:0,p.due|0,(p.by??-1)+1])}}
 function netState(s){
@@ -72,14 +73,14 @@ function netState(s){
   if(Array.isArray(s.la))S.last=s.la.slice(0,2).map(v=>num(v,0,1));if(Array.isArray(s.ix))S.idx=s.ix.slice(0,2).map(v=>num(v,-1,7)|0);
   if(Array.isArray(s.am))S.ammo=s.am.slice(0,2).map(m=>Object.fromEntries(ARMS.map((a,i)=>[a.id,many(String(m)[i]||'0')])));
   if(Array.isArray(s.ch))s.ch.slice(0,S.chars.length).forEach((v,i)=>{const c=S.chars[i],f=v[5]|0,hp=num(v[4],0,999)|0;c.tx=num(v[0],-300,W+300);c.ty=num(v[1],-2000,H+400);c.face=v[2]<0?-1:1;c.el=num(v[3],-160,160)/100;
-    if(tn>=0&&hp<c.hp&&!(f&1&&c.ty>S.wl))ouch(c,c.hp-hp);c.hp=hp;for(const[k,b]of FLAGS)if(k!=='dead')c[k]=f&b?1:0;c.walk=!!(f&32);{const n=num(v[7],0,99)|0;c.psn=n%10;c.pb=(n/10|0)-1}if(c.wing)c.dig=9;else if(c.dig)c.dig=0;
+    if(tn>=0&&hp<c.hp&&!(f&1&&c.ty>S.wl))ouch(c,c.hp-hp);else if(tn>=0&&hp>c.hp)gain(c,hp-c.hp);c.hp=hp;for(const[k,b]of FLAGS)if(k!=='dead')c[k]=f&b?1:0;c.walk=!!(f&32);{const n=num(v[7],0,99)|0;c.psn=n%10;c.pb=(n/10|0)-1}if(c.wing)c.dig=9;else if(c.dig)c.dig=0;
     if(f&1&&!c.dead){c.dead=true;if(tn>=0){if(c.ty>S.wl){puff(c.tx,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.tx));say('سقط '+c.n+' '+E.fall,1500)}else{c.y=c.ty;c.x=c.tx;gone(c)}}}
     if(tn<0){c.x=c.tx;c.y=c.ty}});
   const old=S.shots;S.shots=Array.isArray(s.sh)?s.sh.slice(0,40).map(v=>{const A=ALL[num(v[0],0,ALL.length-1)|0],vx=num(v[3],-400,400)/10,vy=num(v[4],-400,400)/10,q=make(A.id,num(v[1],-900,W+900),num(v[2],-3000,H+300),vx,vy);q.age=num(v[5],0,9999)|0;q.hit=[];q.ttl=200;if(q.age<(q.id==='photon'?6:45)&&!A.kid&&!/2$/.test(A.id)&&!old.some(o=>o.id===q.id&&(q.id!=='photon'||o.age<6)))SFX.launch(A.like||q.id);return q}):[];
   S.picks=Array.isArray(s.pk)?s.pk.slice(0,12).map(v=>({x:num(v[0],0,W),y:num(v[1],-900,H),k:PK[num(v[2],0,3)|0],on:v[3]?1:0,arm:0,due:num(v[4],0,9999)|0,by:(num(v[5],0,8)|0)-1})):[];
   if(S.phase==='over'){if(was!=='over'){const a=alive(0).length,b=alive(1).length;over(a?b?-1:0:b?1:-1)}return}
   if(S.turn!==tn||S.cur!==cur){for(const k in keys)keys[k]=0;cam.pan=null;S.ai=null;S.rest=REST;S.tilt=0;SFX.turn();say((cue?'أدر الجوال أفقيًا. ':'')+whose(),cue?2800:1900);cue=false}
-  if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=c.jam=c.dig=c.wing=0;c.mv=-99}S.shots=[];S.charging=false;S.calm=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}
+  if(S.cur===net.t){for(const c of S.chars){c.x=c.tx??c.x;c.y=c.ty??c.y;c.vx=c.vy=c.jam=c.dig=c.wing=0;c.mv=-99}S.shots=[];S.charging=false;S.calm=S.long=0;for(const p of S.picks)if(p.k==='mine')p.arm=60}
 }
 function netPuppet(){
   for(const c of S.chars){if(c.shk)c.shk--;if(c.dead||c.tx===undefined)continue;const a=c.tx-c.x,b=c.ty-c.y,k=Math.hypot(a,b)>170?1:.3;c.x+=a*k;c.y+=b*k;if(c.walk){c.mv=S.f;if(S.f%11===0)SFX.walk()}}
@@ -88,7 +89,7 @@ function netPuppet(){
   if(S.phase==='aim'&&S.charging&&S.f%5===0)SFX.charge(S.p);
 }
 function netSend(){
-  const g={v:NETV,nm:names[0],bg:bags[0].map(id=>ARM[id].k),t:net.t,gen:net.gen,sd:S.seed,ev:S.env,z:opt.size,r:Math.max(0,net.rev),a:net.gen?S.carves.length:0,cn:net.cn,s:net.gen?net.s:null,c:[Math.min(net.ack,S.carves.length)]};
+  const g={v:NETV,nm:names[0],kd:squad[0].map(id=>KINDS.findIndex(k=>k.id===id)),bg:bags[0].map(id=>ARM[id].k),t:net.t,gen:net.gen,sd:S.seed,ev:S.env,z:opt.size,r:Math.max(0,net.rev),a:net.gen?S.carves.length:0,cn:net.cn,s:net.gen?net.s:null,c:[Math.min(net.ack,S.carves.length)]};
   let room=3500-JSON.stringify(g).length;for(let i=g.c[0];net.gen&&i<S.carves.length;i++){room-=JSON.stringify(S.carves[i]).length+1;if(room<0)break;g.c.push(S.carves[i])}
   net.dirty=false;net.r.presence({g}).catch(()=>{});
 }

@@ -3,8 +3,22 @@ const W=1700,H=850,TAU=Math.PI*2;
 /* قواعد التوازن. dmg: مضاعف كل ضرر. open: مضاعف الدور الأول وحده، حتى لا يستفيد من يبدأ. push: قوة دفع الانفجار. fall: السرعة التي تبدأ عندها إصابة السقوط.
    edge: نسبة ارتداد اليربوع عن حافتي الساحة (0 = يسقط خارجها).
    bed: عمق الصخر الذي لا يُحفر؛ يحمي من السقوط في الماء أول النزال ثم يغمره الماء.
+   rage: أقصى زيادة في ضرر الغضوب. care: ما يعالجه الطبيب لكل رفيق في دوره. dive: ما يخسره الغوّاص حين يعود إلى الساحة.
    rise: الدور الذي يبدأ بعده ارتفاع الماء حسب عدد اليرابيع، وstep: مقدار الارتفاع في كل مرة (n = كم مرة ارتفع). */
-const RULES={dmg:.8,open:.5,push:.65,fall:7.4,edge:.75,bed:690,rise:n=>1+n*2,step:n=>Math.min(20,8+n*2),bag:8,heavy:3};
+const RULES={dmg:.8,open:.5,push:.65,fall:7.4,edge:.75,bed:690,rise:n=>1+n*2,step:n=>Math.min(20,8+n*2),bag:8,heavy:3,rage:.5,care:8,dive:40};
+/* أنواع اليرابيع. hp: الصحة، walk: خطوة المشي، jump: سرعتا القفز أفقيًا وعموديًا، push: نصيبه من دفع الانفجارات.
+   أثر كل قدرة في مكانه: fury وdive وforesee في game.js، والعلاج في turn. لا يتكرر النوع في الفريق الواحد */
+const KINDS=[
+ {id:'hopper',n:'قفّاز',hp:90,walk:1.7,jump:[3.4,6.3],push:1,tip:'يقفز أبعد وأعلى، ولا يؤذيه السقوط.'},
+ {id:'stout',n:'مدرّع',hp:130,walk:1.2,jump:[2.3,4.6],push:.6,tip:'يتحمل أكثر، ولا تدفعه الضربات بعيدًا، لكنه بطيء.'},
+ {id:'scope',n:'هدّاف',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'يرى أول مسار قذيفته قبل أن يطلقها.'},
+ {id:'rage',n:'غضوب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'كلما نقصت صحته زاد ضرره، حتى مرة ونصف.'},
+ {id:'medic',n:'طبيب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'يعالج فريقه كله في بداية دوره.'},
+ {id:'diver',n:'غوّاص',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'إن سقط خارج الساحة عاد إليها مرة واحدة.'}];
+const PLAIN_KIND={id:'',n:'',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:''},kindOf=c=>KINDS.find(k=>k.id===c.kin)||PLAIN_KIND;
+/* ينظّف تشكيلة محفوظة أو قادمة من الخصم: أربعة أنواع بلا تكرار */
+const crew=l=>[...(Array.isArray(l)?l:[]),...KINDS.map(k=>k.id)].reduce((b,id)=>b.length<4&&!b.includes(id)&&KINDS.some(k=>k.id===id)?[...b,id]:b,[]);
+const anyCrew=()=>crew(KINDS.map(k=>[Math.random(),k.id]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]));
 const P=(d,f)=>`<path d="${d}" fill="${f}"/>`,L=(d,s,w=3)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,O=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
 const GROUPS=['رمي','ضربات كبرى','قتال وحركة','دعم وبناء','فضاء','مخلوقات','أشعة وأجهزة','حيل ولعنات'],SHELF=[0,5,4,1,6,2,7,3];
 /* use: charge = قوة بالضغط المطوّل، now = فوري، tap = اختيار مكان على الساحة */

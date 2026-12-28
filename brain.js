@@ -25,11 +25,12 @@ function dream(f){
 function strike(c,o){
   const A=ARM[o.arm];S.phase='aim';S.arm=o.arm;S.charging=false;if(o.face)c.face=o.face;if(o.el!==undefined)c.el=o.el;
   if(A.use==='tap')return tapAt(clamp(o.x,20,W-20),o.y);if(A.use==='charge'){S.charging=true;S.p=o.p;release()}else press();return true}
-const wobble=(o,L)=>({...o,el:o.el===undefined?o.el:o.el+rnd(L.aim,-L.aim),p:o.p?clamp(o.p+rnd(L.pow,-L.pow),.05,1):o.p,x:o.x===undefined?o.x:o.x+rnd(300,-300)*L.aim});
+/* الهدّاف يرى مسار قذيفته، فخطؤه أقل */
+const wobble=(o,L,c)=>{if(c.kin==='scope')L={aim:L.aim*.45,pow:L.pow*.45};return{...o,el:o.el===undefined?o.el:o.el+rnd(L.aim,-L.aim),p:o.p?clamp(o.p+rnd(L.pow,-L.pow),.05,1):o.p,x:o.x===undefined?o.x:o.x+rnd(300,-300)*L.aim}};
 /* نتيجة الخيار: قيمة النزال بعد أن يهدأ كل شيء */
 function outcome(o,L,dry1){return dream(c=>{
   if(o.spot.n){c.x=o.spot.x;c.y=o.spot.y;c.ground=true}
-  if(o.arm){if(!strike(c,wobble(o,L)))return-1e3;const run=o.arm==='mine'&&{d:o.away,hop:0,s:0,k:0};
+  if(o.arm){if(!strike(c,wobble(o,L,c)))return-1e3;const run=o.arm==='mine'&&{d:o.away,hop:0,s:0,k:0};
     for(let n=0,calm=0;n<760&&calm<12;n++){S.f++;physics();if(run&&n<200&&!c.dead)stride(c,run);calm=S.shots.length||S.chars.some(a=>!a.dead&&!a.ground)||S.picks.some(p=>p.k==='mine'&&p.arm)?0:calm+1}}
   /* الساعة الرملية تنفجر بعد دور الخصم، ومن لا يلعب لن يبتعد عنها */
   for(const h of S.picks.filter(p=>p.k==='hour'&&p.due>S.turn))boom(h.x,h.y,{...ARM.hour,D:ARM.hour.D*.75});
@@ -40,9 +41,9 @@ function outcome(o,L,dry1){return dream(c=>{
 const tide=k=>{let s=0;for(let i=1;i<=k;i++){const u=S.turn+i-RULES.rise(opt.size);if(u>0)s+=RULES.step(u-1)}return s};
 const queue=c=>{const l=S.chars.filter(o=>o.t===c.t);let k=S.idx[c.t],j=0;for(let i=0;i<l.length;i++){k=(k+1)%l.length;if(l[k].dead)continue;if(l[k].id===c.id)break;j++}return j*2+(c.t===S.cur?2:1)};
 /* 0 = آمن، 1 = يبلغه الماء بعد دوره القادم، 2 = يغرق قبل أن يلعب */
-const soak=c=>{const k=queue(c),y=c.y-S.wl+8;return tide(k)+y>0?2:tide(k+2*alive(c.t).length)+y>0?1:0};
+const soak=c=>{const k=queue(c),y=c.y-S.wl+8;const n=tide(k)+y>0?2:tide(k+2*alive(c.t).length)+y>0?1:0;return c.kin==='diver'&&!c.wet?Math.min(n,1):n};
 function worth(c,safe){
-  if(c.dead||c.hp<=0)return 0;const v=45+Math.min(c.hp,100)+Math.max(0,c.hp-100)*.5+(c.sh?14:0)+(c.th?11:0)-(c.ice?16:0)-(c.root?5:0)-(c.diz?9:0)-(c.hex?13:0)-(c.psn?Math.min(c.psn*7,c.hp-1):0);return safe?v:v*[1,.8,.15][soak(c)]}
+  if(c.dead||c.hp<=0)return 0;const m=kindOf(c).hp,v=45+Math.min(c.hp,m)+Math.max(0,c.hp-m)*.5+(c.sh?14:0)+(c.th?11:0)+(c.kin==='diver'&&!c.wet?10:0)-(c.ice?16:0)-(c.root?5:0)-(c.diz?9:0)-(c.hex?13:0)-(c.psn?Math.min(c.psn*7,c.hp-1):0);return safe?v:v*[1,.8,.15][soak(c)]}
 function tally(t,safe){let s=0,foes=0;for(const o of S.chars){const w=worth(o,o.id===safe);if(o.t===t)s+=w*1.5;else{s-=w;foes+=w>0}}return s+(foes?0:200)}
 const clear=(a,b)=>{const n=Math.hypot(b.x-a.x,b.y-a.y)/8|0;for(let i=2;i<n-1;i++)if(solid(a.x+(b.x-a.x)*i/n,a.y-6+(b.y-a.y)*i/n))return false;return true};
 /* خطر الوقوف في مكان: من يراه، ومن يلتصق به، وماء على جانبيه */
@@ -52,7 +53,7 @@ function peril(c){
   for(const p of S.picks)if(p.k==='hour')s+=80*falloff(Math.hypot(p.x-c.x,p.y-c.y),ARM.hour);
   return s+soak(c)*30}
 /* الأسلحة المحدودة لها ثمن حتى لا تُهدر على ضرر قليل */
-const price=(A,foes)=>A.ammo>50?0:(A.big?16:5)*(.3+.7*Math.min(1,foes.reduce((s,o)=>s+o.hp,0)/(opt.size*100)));
+const price=(A,foes)=>A.ammo>50?0:(A.big?16:5)*(.3+.7*Math.min(1,foes.reduce((s,o)=>s+o.hp,0)/S.chars.reduce((s,o)=>s+(o.t===foes[0]?.t?kindOf(o).hp:0),1)));
 
 /* ---------- الحركة ---------- */
 /* خطوة إطار واحد. st: {d الاتجاه، hop قفز متتابع، s محاولات، k قفزات}. ترجع false إن انسد الطريق */
@@ -71,7 +72,7 @@ const at=(c,s,f)=>{const{x,y}=c;c.x=s.x;c.y=s.y;const v=f(c);c.x=x;c.y=y;return 
 
 /* ---------- الأفكار ---------- */
 function rate(x,y,A,c){
-  let s=0,nr=1e9;for(const o of alive()){const d=Math.hypot(o.x-x,o.y-y),h=A.D*RULES.dmg*(A.m||1)*falloff(d,A);if(o.t!==c.t){nr=Math.min(nr,d);s+=Math.min(h,o.hp)+(h>=o.hp?45:0)}else s-=h*(o===c?2:1.5)}return s+Math.max(0,9-nr/40)}
+  let s=0,nr=1e9;for(const o of alive()){const d=Math.hypot(o.x-x,o.y-y),h=A.D*RULES.dmg*fury(c,o)*(A.m||1)*falloff(d,A);if(o.t!==c.t){nr=Math.min(nr,d);s+=Math.min(h,o.hp)+(h>=o.hp?45:0)}else s-=h*(o===c?2:1.5)}return s+Math.max(0,9-nr/40)}
 const kin=A=>[A.grav,A.v,A.wind,A.bounce,A.fuse,A.stick,A.drill,A.hop,A.home,A.apex,A.back,A.keep,A.pass,A.pierce].join();
 /* يضيف الفكرة إن كانت أفضل من شبيهاتها، ويبقي n أفكار متباعدة */
 function keepBest(l,o,n){const i=l.findIndex(p=>Math.hypot(p.hx-o.hx,p.hy-o.hy)<26);if(i>=0){if(l[i].s>=o.s)return;l.splice(i,1)}l.push(o);l.sort((a,b)=>b.s-a.s);if(l.length>n)l.length=n}
@@ -138,7 +139,7 @@ function think(c){
   if(!a.plan){
     a.g??=muse(c,a.again);const t=performance.now();let r;do r=a.g.next();while(!r.done&&performance.now()-t<BRAIN.ms);
     if(!r.done&&a.t<400)return;const b=r.done?r.value:a.best;if(!b)return a.t<60?undefined:settle();
-    a.plan=b;a.aim=wobble(b,BRAIN.lv[opt.level]);a.go=b.spot.n;a.st={d:b.spot.d,hop:b.spot.hop,s:0,k:0};a.t2=0}
+    a.plan=b;a.aim=wobble(b,BRAIN.lv[opt.level],c);a.go=b.spot.n;a.st={d:b.spot.d,hop:b.spot.hop,s:0,k:0};a.t2=0}
   const b=a.plan;
   if(a.go>0){a.go--;stride(c,a.st);return}
   if(b.spot.n&&!a.there){if(!c.ground)return;a.there=1;if(Math.hypot(c.x-b.spot.x,c.y-b.spot.y)>5){Object.assign(a,{plan:null,g:null,again:true,there:0});return}}
