@@ -16,8 +16,9 @@ const KINDS=[
  {id:'medic',n:'طبيب',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:'يعالج فريقه كله في بداية دوره.',more:'يعالج ضعف ما كان يعالجه.'},
  {id:'diver',n:'غوّاص',hp:90,walk:1.5,jump:[2.5,5],push:1,tip:'إن سقط خارج الساحة عاد إليها مرة واحدة.',more:'يعود مرتين إن سقط، وبخسارة أقل.'}];
 const PLAIN_KIND={id:'',n:'',hp:100,walk:1.5,jump:[2.5,5],push:1,tip:''},kindOf=c=>KINDS.find(k=>k.id===c.kin)||FOLK[c.kin]||PLAIN_KIND;
-/* من يظهر في الرحلة وحدها. npc: لا يلعب دورًا. bulk: نصف قطر جسمه، فتصيبه الضربة من بعيد. giant: الزعيم */
-const FOLK={camel:{id:'camel',folk:'الجمل',hp:170,walk:0,jump:[0,0],push:.3,tip:'',npc:1,bulk:15},boss:{id:'boss',folk:'الضبّ',hp:290,walk:1.4,jump:[2.6,6],push:.12,tip:'',giant:1,bulk:24}};
+/* من يظهر في الرحلة وحدها. npc: لا يلعب دورًا. bulk: نصف قطر جسمه، فتصيبه الضربة من بعيد. giant: زعيم المحطة. sink: لا يعود إن سقط في الماء. tall: كم يعلو اسمه فوقه */
+const FOLK={camel:{id:'camel',folk:'الجمل',hp:170,walk:0,jump:[0,0],push:.3,tip:'',npc:1,bulk:15,tall:14},boss:{id:'boss',folk:'الضبّ',hp:290,walk:1.4,jump:[2.6,6],push:.12,tip:'',giant:1,bulk:24,tall:24},
+ queen:{id:'queen',folk:'أم العقارب',hp:180,walk:1.6,jump:[2.6,5.6],push:.2,tip:'',giant:1,bulk:20,tall:46},tent:{id:'tent',folk:'خيمة',hp:60,walk:0,jump:[0,0],push:0,tip:'',npc:1,bulk:17,tall:6,sink:1}};
 /* ينظّف تشكيلة محفوظة أو قادمة من الخصم: أربعة أنواع بلا تكرار */
 const crew=l=>[...(Array.isArray(l)?l:[]),...KINDS.map(k=>k.id)].reduce((b,id)=>b.length<4&&!b.includes(id)&&KINDS.some(k=>k.id===id)?[...b,id]:b,[]);
 const anyCrew=()=>crew(KINDS.map(k=>[Math.random(),k.id]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]));

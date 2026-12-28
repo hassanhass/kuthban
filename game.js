@@ -127,7 +127,7 @@ const rename=()=>S.chars.forEach(c=>{if(!kindOf(c).folk)c.n=called(c.t,c.slot??c
 const squad=[['hopper','stout','scope','medic'],['rage','diver','medic','stout']];let rivals=anyCrew();
 const kinAt=(t,i)=>(net?t===net.t?squad[0]:crew(net.kd):t===1&&vsBot()?rivals:squad[t])[i];
 const born=(id,t,x,y,face,kin=kinAt(t,id>>1))=>({id,t,n:called(t,id>>1),kin,hp:kindOf({kin}).hp,x,y,vx:0,vy:0,face,el:.6,ground:false,mv:-99});
-function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,goal:S.goal,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th,chute})=>({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x:Math.round(x*100)/100,y:chute?surf(x|0)-R-1:Math.floor(y*100)/100,face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
+function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,goal:S.goal,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th,chute})=>({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y:chute?surf(x|0)-R-1:y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
 function store(){if(net)return;if(S.goal){if(trip){trip.save=S.phase==='over'?null:pack();keepTrip()}return}saved=S.phase==='over'?null:pack();try{saved?localStorage.setItem('kuthban.save',JSON.stringify(saved)):localStorage.removeItem('kuthban.save')}catch{}}
 function unpack(d){
   Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[],goal:d.goal||null,log:d.log?.d?d.log:blank(d.turn)});build(d.seed,d.env|0);
@@ -149,12 +149,13 @@ function turn(note=''){
   for(let i=0;i<mine.length;i++){k=(k+1)%mine.length;const o=mine[k];if(o.dead)continue;if(o.ice){o.ice=0;note+=o.n+' متجمد. ';continue}c=o;break}
   S.idx[S.cur]=k;if(!c)return turn(note);
   if(c.kin==='medic')for(const o of alive(S.cur)){const n=Math.min(RULES.care*(c.up?2:1),maxHp(o)-o.hp);if(n>0){gain(o,n);if(o===c)SFX.heal()}}
+  if(c.kin==='queen')note+=burrow(c);
   S.act=c.id;S.wind=clamp(Math.round(rnd(1,-1)*E.wind*10)/10,-2,2);S.arm='bolt';
   const up=swell(S.turn);if(up){S.wl-=up;note+=E.rise+' ';SFX.rise()}
-  else if(S.turn>1&&Math.random()<.5){for(let q=0;q<9;q++){const x=rnd(W-110,110)|0;if(surf(x)<S.wl-30){S.picks.push({x,y:skyY(x)+(solid(x,1)?4:20),k:Math.random()<.35?'water':'sack'});note+='هبطت مؤونة. ';break}}}
+  else if(S.turn>1&&!S.goal?.took&&Math.random()<.5){for(let q=0;q<9;q++){const x=rnd(W-110,110)|0;if(surf(x)<S.wl-30){S.picks.push({x,y:skyY(x)+(solid(x,1)?4:20),k:Math.random()<.35?'water':'sack'});note+='هبطت مؤونة. ';break}}}
   ready(note);store();
 }
-/* من يلعب من الفريق بالترتيب. الجمل لا يلعب، والضبّ يلعب بين كل اثنين من أعوانه */
+/* من يلعب من الفريق بالترتيب. الجمل لا يلعب، والخيام لا تلعب، والضبّ يلعب بين كل اثنين من أعوانه */
 function order(t){const l=S.chars.filter(c=>c.t===t&&!c.npc),b=l.find(c=>c.giant);return b&&l.length>1?l.filter(c=>c!==b).flatMap(c=>[b,c]):l}
 /* كم يرتفع الماء في الدور n */
 const swell=n=>{const g=S.goal;if(g)return n>g.flood[0]?g.flood[1]:0;const u=n-RULES.rise(opt.size);return u>0?RULES.step(u-1):0};
@@ -202,17 +203,17 @@ function boom(x,y,A,skip,kind=0){
   carve(x,y,A.R,A.soft?14:A.ice?7:A.fx||kind,A.fx===12?rnd(8)|0:A.tag==='root'?1:A.tag?2:A.pal||0);
   for(const c of alive()){if(c===skip)continue;const k=falloff(distTo(c,x,y),A);if(!k)continue;const u=Math.hypot(c.x-x,c.y-y)||1,w=kindOf(c).push,s=(2.5+7.5*k)*RULES.push*w;
     c.vx+=(c.x-x)/u*s;c.vy+=(c.y-y)/u*s-2.2*w;c.ground=false;c.knock=true;c.dig=0;c.chute=0;if(A.ice)c.ice=1;if(A.tag)c[A.tag]=1;hurt(c,A.D*k)}
-  S.picks=S.picks.filter(p=>p.k==='mine'||p.k==='hour'||Math.hypot(p.x-x,p.y-y)>A.R+8);for(const p of S.picks)if(p.k==='mine'&&Math.hypot(p.x-x,p.y-y)<A.R+8){p.arm=-1;p.src=deed}
+  S.picks=S.picks.filter(p=>p.k==='mine'||p.k==='hour'||p.k==='well'||Math.hypot(p.x-x,p.y-y)>A.R+8);for(const p of S.picks)if(p.k==='mine'&&Math.hypot(p.x-x,p.y-y)<A.R+8){p.arm=-1;p.src=deed}
 }
-/* الغوّاص: يعود مرة واحدة إلى أقرب أرض جافة، ومرتين إن قويت قدرته. والضبّ والجمل يعودان دائمًا */
-const lives=c=>c.giant||c.npc?99:c.kin==='diver'?1+(c.up|0):0;
+/* الغوّاص: يعود مرة واحدة إلى أقرب أرض جافة، ومرتين إن قويت قدرته. والزعماء والجمل يعودون دائمًا */
+const lives=c=>c.giant||c.npc&&!kindOf(c).sink?99:c.kin==='diver'?1+(c.up|0):0;
 function dive(c){
   if((c.wet|0)>=lives(c)||c.hp<=0)return false;const{x,y}=c;
   for(let d=0;d<W;d+=8)for(const s of[-1,1]){const u=x+d*s;if(u<40||u>W-40)continue;const v=surf(u|0)-R-2;if(v>S.wl-60||v<0||hits(u,v)||alive().some(o=>o!==c&&Math.hypot(o.x-u,o.y-v)<26))continue;
     c.wet=(c.wet|0)+1;hurt(c,Math.min(c.up?RULES.dive/2:RULES.dive,c.hp-1),1,blame(c)||{by:-1});puff(x,S.wl,22,E.liq[1],4.5);if(!dry){SFX.splash(E.shape==='cone',pan(x));say('عاد '+c.n+' إلى الساحة',1500)}
     c.ox=(c.ox||0)+x-u;c.oy=(c.oy||0)+Math.min(y,S.wl+20)-v;c.x=u;c.y=v;c.vx=c.vy=c.dig=c.wing=c.bomb=c.jam=0;c.ground=c.knock=false;if(c.id===S.act&&(S.phase==='aim'||S.phase==='retreat'))settle();return true}
   return false}
-function drown(c){if(dive(c))return;fell(c);c.dead=true;c.hp=0;puff(c.x,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.x));say('سقط '+c.n+' '+E.fall,1500);if(c.id===S.act&&S.phase!=='settle')settle()}
+function drown(c){if(dive(c))return;fell(c);c.dead=true;c.hp=0;puff(c.x,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.x));say((kindOf(c).sink?'سقطت ':'سقط ')+c.n+' '+E.fall,1500);if(c.id===S.act&&S.phase!=='settle')settle()}
 
 /* ---------- الحركة ---------- */
 function walk(c,d){
@@ -430,7 +431,7 @@ function physics(){
     boom(q.x,q.y,A);if(A.kids)hatch(q,A)}
   for(const p of[...S.picks]){if(!solid(p.x,p.y+11))p.y+=p.y<0||!p.on?1.9:3;else p.on=1;if(p.y>S.wl)p.x=-1e4;
     if(p.k==='mine'){if(p.arm>0){p.arm--;continue}if(p.arm<0||alive().some(o=>Math.hypot(o.x-p.x,o.y-p.y)<36)){const x=p.x;p.x=-1e4;if(x>-999){p.k='x';deed=p.arm<0?p.src:{by:p.by??-1,arm:p.due?'minefield':'mine'};boom(x,p.y+6,p.due?ARM.minefield:ARM.mine);deed=null}}continue}
-    if(p.k==='hour')continue;
+    if(p.k==='hour')continue;if(p.k==='well'){drink(p);continue}
     const c=alive().find(o=>Math.hypot(o.x-p.x,o.y-p.y)<23);if(c){let s;if(p.k==='water'){c.hp+=25;s='+25'}else{const w=ARMS.filter(a=>a.ammo<99),g=w[rnd(w.length)|0];S.ammo[c.t][g.id]++;s='+ '+g.n}
       S.parts.push({k:'txt',x:p.x,y:p.y-30,vx:0,vy:-.5,l:110,m:110,s,c:'#ffe58a'});p.x=-1e4;SFX.crate()}}
   S.picks=S.picks.filter(p=>p.x>-999);
@@ -456,7 +457,7 @@ function step(){
     else if(++S.calm>32){const d=S.chars.find(o=>!o.dead&&o.hp<=0);S.calm=0;if(d){fell(d);d.dead=true;gone(d);boom(d.x,d.y,{R:22,D:12});return}
       const h=S.picks.find(p=>p.k==='hour'&&p.due<=S.turn);if(h){const{x,y}=h;S.picks.splice(S.picks.indexOf(h),1);deed={by:h.by??-1,arm:'hour'};boom(x,y,ARM.hour);deed=null}else turn()}}
 }
-function gone(d){S.cairns.push({x:d.x|0,y:d.y+R|0,t:d.t});SFX.out(pan(d.x));say('خرج '+d.n+' من النزال',1400)}
+function gone(d){const tent=kindOf(d).sink;if(!tent)S.cairns.push({x:d.x|0,y:d.y+R|0,t:d.t});SFX.out(pan(d.x));say(tent?'انهدمت الخيمة':'خرج '+d.n+' من النزال',1400)}
 
 /* ---------- الكاميرا ---------- */
 const cam={x:W/2,y:H/2,z:.7,k:1,far:false,pan:null};let vw=800,vh=500,dpr=1,wide=false,on=false,turned=false,cue=false,upright=false;
@@ -594,7 +595,7 @@ function draw(){
   wave(S.wl-7,E.liq[1],2);S.decor.forEach(decor);cx.drawImage(land,0,0);
   for(const c of S.cairns){oval(c.x,c.y-4,11,5,0,'#7d5a58');oval(c.x-1,c.y-12,8,4.5,.1,'#9a7470');oval(c.x+1,c.y-19,5,3.5,-.1,'#b8928a');cx.fillStyle=TEAMS[c.t].c;cx.fillRect(c.x-7,c.y-14,14,3)}
   for(const p of S.picks){if(p.k==='mine'){oval(p.x,p.y+8,12,5,0,'#3a2a4a');oval(p.x,p.y+5,8,5,0,'#5a4a6a');oval(p.x,p.y,2.6,2.6,0,p.arm>0||S.f%30<15?'#ff4a4a':'#ffd147');continue}
-    if(p.k==='hour'){HOURS(p);continue}
+    if(p.k==='hour'){HOURS(p);continue}if(p.k==='well'){well(p);continue}
     if(!p.on){poly('#fff1da',p.x-20,p.y-24,p.x-10,p.y-38,p.x+10,p.y-38,p.x+20,p.y-24);line('#fff1da',1,p.x-19,p.y-24,p.x,p.y-8,p.x+19,p.y-24)}
     if(p.k==='water'){oval(p.x,p.y+1,11,9,.2,'#7b4a2e');oval(p.x+3,p.y,5,5.5,.2,'#4fc3c9');cx.fillStyle='#4a2a1c';cx.fillRect(p.x-11,p.y-10,6,6)}else{oval(p.x,p.y+2,10,9,0,'#cf1f47');cx.fillStyle='#fff1da';cx.fillRect(p.x-10,p.y,20,3);oval(p.x,p.y-8,4,5,0,'#9c1233')}}
   const list=alive(),c=me(),A=ARM[S.arm];list.forEach(folk);S.shots.forEach(bullet);
@@ -604,8 +605,8 @@ function draw(){
     if(A.use==='charge'&&S.last[S.cur]&&human()){const l=30+S.last[S.cur]*75;line('#270a19',3,c.x+a*l-b*9,c.y-3+b*l+a*9,c.x+a*l+b*9,c.y-3+b*l-a*9);tag(Math.round(S.last[S.cur]*100)+'%',l,-24,'#270a1999',11)}
     if(human())tag(S.charging?Math.round(S.p*100)+'%':degOf(c)+'°',112+px(20),0,S.charging?'#b8123a':'#270a19',15)}
   S.parts.forEach(part);wave(S.wl,E.liq[0]+'e6',0);
-  if(S.phase!=='menu'){const fs=clamp(13/z,12,22);for(const o of list)label(o.n+' '+o.hp,o.x+(o.ox||0),o.y+(o.oy||0)-40-(o.bulk||0)*(o.giant?1:.9)-fs*.5,TEAMS[o.t].c,fs);
-    if(c&&!c.dead&&(S.phase==='ready'||S.phase==='aim')){const y=c.y-52-(c.bulk||0)-fs*1.4+(calmMotion?0:Math.sin(S.f/9)*4);poly('#ffd147',c.x-9,y-11,c.x+9,y-11,c.x,y+1)}}
+  if(S.phase!=='menu'){const fs=clamp(13/z,12,22);for(const o of list)label(o.n+' '+o.hp,o.x+(o.ox||0),o.y+(o.oy||0)-40-(kindOf(o).tall||0)-fs*.5,TEAMS[o.t].c,fs);
+    if(c&&!c.dead&&(S.phase==='ready'||S.phase==='aim')){const y=c.y-52-(kindOf(c).tall||0)-fs*1.4+(calmMotion?0:Math.sin(S.f/9)*4);poly('#ffd147',c.x-9,y-11,c.x+9,y-11,c.x,y+1)}}
   cx.setTransform(dpr,0,0,dpr,0,0);weather();if(S.flash){cx.globalAlpha=Math.min(calmMotion?.2:.78,S.flash.l/30);cx.fillStyle=S.flash.c;cx.fillRect(0,0,vw,vh);cx.globalAlpha=1}
   if(S.phase!=='menu')for(const o of list){const x=(o.x-cam.x)*z+vw/2,y=clamp((o.y-cam.y)*z+vh/2,130,vh-70);if(x>-8&&x<vw+8)continue;const s=x<0?1:-1,e=x<0?6:vw-6;poly('#fff',e-s*2,y,e+s*15,y-11,e+s*15,y+11);poly(TEAMS[o.t].c,e+s,y,e+s*13,y-8,e+s*13,y+8)}
 }

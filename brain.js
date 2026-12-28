@@ -19,7 +19,7 @@ const knows=(A,L=BRAIN.lv[skill()])=>!PUZZLES.includes(A.id)&&(!L.plain||A.use==
 /* ينفّذ f على نسخة من النزال ثم يعيد كل شيء كما كان */
 function dream(f){
   const keep={...S},real={...SFX};dry=true;Object.assign(SFX,QUIET);
-  S.chars=S.chars.map(c=>({...c}));S.picks=S.picks.map(p=>({...p}));S.ammo=S.ammo.map(a=>({...a}));S.last=[...S.last];S.shots=[];S.parts=[];S.cairns=[];
+  S.chars=S.chars.map(c=>({...c}));S.picks=S.picks.map(p=>({...p}));S.ammo=S.ammo.map(a=>({...a}));S.last=[...S.last];S.shots=[];S.parts=[];S.cairns=[];if(S.goal?.took)S.goal={...S.goal,took:[...S.goal.took]};
   try{return f(me())}finally{Object.assign(S,keep);Object.assign(SFX,real);dry=false;heal()}}
 /* o: {arm,face,el,p,x,y} */
 function strike(c,o){
@@ -29,7 +29,7 @@ function strike(c,o){
 const wobble=(o,L,c)=>{const k=c.t===1&&S.goal?.loose;if(k)L={aim:L.aim*k,pow:L.pow*k};if(c.kin==='scope')L={aim:L.aim*.45,pow:L.pow*.45};return{...o,el:o.el===undefined?o.el:o.el+rnd(L.aim,-L.aim),p:o.p?clamp(o.p+rnd(L.pow,-L.pow),.05,1):o.p,x:o.x===undefined?o.x:o.x+rnd(300,-300)*L.aim}};
 /* نتيجة الخيار: قيمة النزال بعد أن يهدأ كل شيء */
 function outcome(o,L,dry1){return dream(c=>{
-  if(o.spot.n){c.x=o.spot.x;c.y=o.spot.y;c.ground=true}
+  if(o.spot.n){c.x=o.spot.x;c.y=o.spot.y;c.ground=true}if(o.spot.well)S.goal.took[c.t]++;
   if(o.arm){if(!strike(c,wobble(o,L,c)))return-1e3;const run=o.arm==='mine'&&{d:o.away,hop:0,s:0,k:0};
     for(let n=0,calm=0;n<760&&calm<12;n++){S.f++;physics();if(run&&n<200&&!c.dead)stride(c,run);calm=S.shots.length||S.chars.some(a=>!a.dead&&!a.ground)||S.picks.some(p=>p.k==='mine'&&p.arm)?0:calm+1}}
   /* الساعة الرملية تنفجر بعد دور الخصم، ومن لا يلعب لن يبتعد عنها */
@@ -44,7 +44,8 @@ const queue=c=>{const l=order(c.t);let k=S.idx[c.t],j=0;for(let i=0;i<l.length;i
 const soak=c=>{const k=queue(c),y=c.y-S.wl+8;const n=tide(k)+y>0?2:tide(k+2*alive(c.t).length)+y>0?1:0;return(c.wet|0)<lives(c)?Math.min(n,1):n};
 function worth(c,safe){
   if(c.dead||c.hp<=0)return 0;const m=maxHp(c),v=45+Math.min(c.hp,m)+Math.max(0,c.hp-m)*.5+(c.sh?14:0)+(c.th?11:0)+((c.wet|0)<lives(c)&&!c.giant?10:0)-(c.ice?16:0)-(c.root?5:0)-(c.diz?9:0)-(c.hex?13:0)-(c.psn?Math.min(c.psn*7,c.hp-1):0);return(safe?v:v*[1,.8,.15][soak(c)])*(c.npc?.7:1)}
-function tally(t,safe){let s=0,foes=0;for(const o of S.chars){const w=worth(o,o.id===safe);if(o.t===t)s+=w*1.5;else{s-=w;foes+=w>0;if(o.npc&&!w)s+=150}}return s+(foes?0:200)}
+function tally(t,safe){let s=0,foes=0;for(const o of S.chars){const w=worth(o,o.id===safe);if(o.t===t)s+=w*1.5;else{s-=w;foes+=w>0;if(o.npc&&!w)s+=150}}const g=S.goal;if(g?.took)s+=SIP*(g.took[t]-g.took[1-t])+(g.took[t]>=g.need?200:0);return s+(foes?0:200)}
+const SIP=55;/* قيمة البئر عند الحاسوب */
 const clear=(a,b)=>{const n=Math.hypot(b.x-a.x,b.y-a.y)/8|0;for(let i=2;i<n-1;i++)if(solid(a.x+(b.x-a.x)*i/n,a.y-6+(b.y-a.y)*i/n))return false;return true};
 /* خطر الوقوف في مكان: من يراه، ومن يلتصق به، وماء على جانبيه */
 function peril(c){
@@ -60,12 +61,12 @@ const price=(A,foes)=>A.ammo>50?0:(A.big?16:5)*(.3+.7*Math.min(1,foes.reduce((s,
 function stride(c,st){
   if(!c.ground)return true;if(st.hop){if(++st.k>8)return false;c.face=st.d;jump(c);return true}
   if(walk(c,st.d)){st.s=0;return true}if(++st.s>2)return false;jump(c);return true}
-/* كل المواقف التي يصلها سالمًا خلال far إطارًا. n: عدد الإطارات، فيعيد المشي الحقيقي الخطوات نفسها */
+/* كل المواقف التي يصلها سالمًا خلال far إطارًا. n: عدد الإطارات، فيعيد المشي الحقيقي الخطوات نفسها. well: موقف عند بئر، وعنده ينتهي الدور */
 function roam(far){
   const out=[];for(const[d,hop]of[[-1,0],[1,0],[-1,1],[1,1]])dream(c=>{
     const st={d,hop,s:0,k:0},hp=c.hp;let from=c.x,got=0;const left=new Set(S.picks);
     for(let n=1;n<=far;n++){if(!stride(c,st))break;S.f++;moveChar(c);if(c.dead||c.hp<hp)break;
-      let bad=false;for(const p of left){const r=Math.hypot(p.x-c.x,p.y-c.y);if(p.k==='mine')bad||=r<46;else if(p.k!=='hour'&&p.on&&r<22){left.delete(p);got+=p.k==='water'?(c.hp<80?22:12):9}}if(bad)break;
+      let bad=false;for(const p of left){const r=Math.hypot(p.x-c.x,p.y-c.y);if(p.k==='mine')bad||=r<46;else if(p.k==='well'){if(r<20&&S.phase==='aim'){out.push({x:c.x,y:c.y,n,d,hop,got:0,well:p});bad=true}}else if(p.k!=='hour'&&p.on&&r<22){left.delete(p);got+=p.k==='water'?(c.hp<80?22:12):9}}if(bad)break;
       if(c.ground&&Math.abs(c.x-from)>18){from=c.x;out.push({x:c.x,y:c.y,n,d,hop,got})}}});
   return out}
 const at=(c,s,f)=>{const{x,y}=c;c.x=s.x;c.y=s.y;const v=f(c);c.x=x;c.y=y;return v};
@@ -113,8 +114,8 @@ function direct(c,spot,has,out,taps){at(c,spot,()=>{
 
 /* ---------- القرار ---------- */
 function* muse(c,stay){
-  const L=BRAIN.lv[skill()],am=S.ammo[c.t],foes=alive(1-c.t),here={x:c.x,y:c.y,n:0,got:0},has=A=>am[A.id]>0&&(c.giant?DEN.includes(A.id):A.id!=='boulder'&&(S.goal?.k!=='boss'||c.t===0||!DEN.includes(A.id))&&knows(A))&&(S.turn>L.mega||!MEGA.includes(A.id)),ai=S.ai;
-  const land=stay?[]:roam(250),mood=s=>s.got-s.n*.012-at(c,s,peril)*.35;yield;
+  const L=BRAIN.lv[skill()],am=S.ammo[c.t],foes=alive(1-c.t),here={x:c.x,y:c.y,n:0,got:0},has=A=>am[A.id]>0&&(c.giant?DEN[c.kin].includes(A.id):A.id!=='boulder'&&(S.goal?.k!=='boss'||c.t===0||!DEN.boss.includes(A.id))&&knows(A))&&(S.turn>L.mega||!MEGA.includes(A.id)),ai=S.ai;
+  const all=stay?[]:roam(S.goal?.took?420:250),land=all.filter(s=>!s.well),mood=s=>s.got-s.n*.012-at(c,s,peril)*.35;yield;
   /* إن وجد مكانًا جافًا قريبًا فسيهرب إليه بعد الطلقة، فلا يحسب الماء عند المفاضلة */
   const wet=soak(c),haven=L.flee&&wet&&land.some(s=>s.n<150&&!at(c,s,soak)),spots=[here],best=land.map(s=>[mood(s),s]).sort((a,b)=>b[0]-a[0]);
   for(const gap of[90,45])for(const[,s]of best)if(spots.length<L.spots&&spots.every(p=>Math.hypot(p.x-s.x,p.y-s.y)>gap))spots.push(s);yield;
@@ -124,6 +125,7 @@ function* muse(c,stay){
   if(L.spots>1)for(const s of land)for(const o of foes){const d=Math.hypot(o.x-s.x,o.y-s.y),face=o.x>s.x?1:-1;if(d<34){for(const el of[.3,.9])out.push({arm:'kick',spot:s,face,el,s:30-s.n*.01});if(has(ARM.mine))out.push({arm:'mine',spot:s,face,away:-face,s:46-s.n*.01})}
     else if(d<130&&d>30&&(has(ARM.sword)&&d<54||has(ARM.shotgun)||has(ARM.flamer))&&at(c,s,k=>clear(k,o))){const el=clamp(Math.atan2(s.y-3-o.y,Math.abs(o.x-s.x)),-1.4,1.5);for(const[arm,far,v]of[['sword',54,66],['shotgun',130,60],['flamer',130,42]])if(d<far&&has(ARM[arm]))out.push({arm,spot:s,face,el,s:v-d/8-s.n*.01})}}
   if(best.length&&(wet||L.spots>1))out.push({spot:best[0][1],s:wet?99:0});
+  const wells=all.filter(s=>s.well).sort((a,b)=>a.n-b.n);if(wells[0])out.push({spot:wells[0],s:120});
   /* من كل سلاح أفضل أفكاره، ثم الأفضل من الجميع */
   const rank=o=>o.s-(o.arm?price(ARM[o.arm],foes):0),seen={};out.sort((a,b)=>rank(b)-rank(a));
   const short=out.filter(o=>(seen[o.arm]=(seen[o.arm]|0)+1)<=(L.per+(o.arm==='kick'||o.arm==='dash'?3:1))).slice(0,L.runs),was=tally(c.t,haven&&c.id);yield;

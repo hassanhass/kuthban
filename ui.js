@@ -54,7 +54,7 @@ const HOW={charge:'اضغط المسافة أو زر الفأرة مطولًا �
 function hud(){
   if(S.phase==='menu')return;const hp=[0,1].map(t=>alive(t).reduce((s,c)=>s+(c.npc?0:c.hp),0)),aim=goalText(),sec=Math.ceil(Math.max(0,S.time)/60),am=S.ammo[S.cur],live=S.phase==='aim'&&human()&&!S.hold,k=[hp,sec,S.cur,S.wind,S.arm,S.phase,live,Object.values(am),opt.size,$('vault').hidden,Math.ceil(S.rest/60),aim].join();
   if(k===seen)return;seen=k;const full=[0,1].map(t=>S.chars.reduce((s,c)=>s+(c.t===t&&!c.npc?maxHp(c):0),0));
-  $('goal').hidden=!aim;$('goal').textContent=aim;['a','b'].forEach((x,t)=>$('t'+x).querySelector('bdi').textContent=!S.goal?TEAMS[t].n:t?S.goal.k==='boss'?'الضبّ':'المغيرون':'القافلة');
+  $('goal').hidden=!aim;$('goal').textContent=aim;['a','b'].forEach((x,t)=>$('t'+x).querySelector('bdi').textContent=!S.goal?TEAMS[t].n:t?{boss:'الضبّ',queen:'أم العقارب'}[S.goal.k]||'المغيرون':'القافلة');
   ['a','b'].forEach((x,t)=>{$('h'+x).textContent=hp[t];$('b'+x).style.width=Math.min(100,hp[t]/full[t]*100)+'%';$('t'+x).classList.toggle('on',S.cur===t&&S.phase!=='over')});
   $('clock').textContent=S.phase==='aim'||S.phase==='ready'?sec:'–';$('clock').classList.toggle('low',sec<=8);const still=!$('vault').hidden&&live&&S.rest>0;$('clock').classList.toggle('still',still);
   $('vc').textContent=!still?'':net||!vsBot()?`المؤقّت متوقف ${Math.ceil(S.rest/60)} ث`:'المؤقّت متوقف';
@@ -103,7 +103,7 @@ $('bagb').onclick=()=>{wake();packing([0])};$('bx').onclick=()=>$('bag').close()
 const KEYS=touch?[['المشي والقفز','الأزرار أسفل يسار الشاشة'],['التصويب','اسحب إصبعك قرب يربوعك. لمسة زر التصويب درجة واحدة، والضغط المطوّل أسرع'],['الإطلاق','اضغط زر الإطلاق مطولًا ثم اترك'],['الأسلحة','المس السلاح أسفل الشاشة لتفتح حقيبتك'],['الساحة','اسحب بعيدًا عن يربوعك لتحريك المشهد']]
   :[['المشي','السهمان ← → أو A وD'],['القفز','Enter'],['التصويب','حرّك الفأرة، أو ↑ ↓ درجة درجة'],['الإطلاق','اضغط المسافة أو زر الفأرة مطولًا ثم اترك'],['الأسلحة','Q لفتح الحقيبة، والأرقام 1 إلى 9 لأسلحتها بالترتيب'],['الساحة','عجلة الفأرة للتقريب، والسحب بالزر الأيمن للتحريك']];
 $('dk').innerHTML=KEYS.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-const ABOUT=[$('dp').textContent,'لكل محطة هدف مكتوب في أعلى الشاشة. الجروح والأسلحة تنتقل معك إلى المحطة التالية، ومن سقط يعود عند الواحة قبل الزعيم. بعد كل محطة تختار مكافأة. تُحفظ الرحلة بعد كل دور، فاخرج وأكملها متى شئت.'];
+const ABOUT=[$('dp').textContent,'لكل محطة هدف مكتوب في أعلى الشاشة. الجروح والأسلحة تنتقل معك إلى المحطة التالية، ومن سقط يعود عند الواحة. بعد كل محطة تختار مكافأة. تُحفظ الرحلة بعد كل دور، فاخرج وأكملها متى شئت.'];
 function ask(){if(S.phase==='over')return finale();for(const k in keys)keys[k]=0;S.charging=false;const m=S.phase==='menu';$('dh').textContent=m?'طريقة اللعب':net?'النزال مستمر':'استراحة';$('again').hidden=m||!!net||!!S.goal;$('home').hidden=m;$('home').textContent=net?'غادر النزال':'القائمة';$('dp').textContent=ABOUT[S.goal||m&&opt.mode==='trip'?1:0];if(!$('help').open)$('help').showModal();$('help').scrollTop=0}
 $('back').onclick=()=>$('help').close();
 $('again').onclick=()=>{say('');begin();$('help').close()};

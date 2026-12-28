@@ -1,11 +1,11 @@
 /* كثبان: شاشة الرحلة. الخريطة وحال الفريق والمكافآت. القواعد نفسها في trip.js */
-const ORD=['الأولى','الثانية','الثالثة','الرابعة'],underway=()=>!!trip&&!['lost','won'].includes(trip.stage);
+const ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة'],underway=()=>!!trip&&!['lost','won'].includes(trip.stage);
 /* الهدف كما يظهر أثناء المحطة */
 function goalText(){
   const g=S.goal,c=S.chars.find(c=>c.npc);if(!g)return'';
-  return g.k==='camel'?`احمِ الجمل. صحته ${c?.hp|0}`:g.until?`اصمد. الأدوار الباقية ${Math.max(0,g.until-S.turn+1)}`:LEGS[g.leg].goal}
+  return g.took?`املأ ${g.need} قِرَب. لك ${g.took[0]}، ولهم ${g.took[1]}`:g.k==='camp'?`اهدم الخيام. بقي منها ${tents()}`:g.k==='camel'?`احمِ الجمل. صحته ${c?.hp|0}`:g.until?`اصمد. الأدوار الباقية ${Math.max(0,g.until-S.turn+1)}`:LEGS[g.leg].goal}
 
-/* ---------- الخريطة: أربع بيئات متجاورة من اليمين إلى اليسار، والقافلة عند المحطة at ---------- */
+/* ---------- الخريطة: بيئات المحطات متجاورة من اليمين إلى اليسار، والقافلة عند المحطة at، والكاميرا تتبعها ---------- */
 const RISE={palm:15,tree:12,pine:13,lamp:0,candy:14,coral:12,ember:0,flag:0,crystal:12};
 function plant(k,x,y,s,e){
   if(k==='palm'){line('#7a4a2c',3*s,x,y,x+3*s,y-20*s);for(const a of[-2.8,-2.2,-1.1,-.4])line('#2f7d4f',3*s,x+3*s,y-20*s,x+3*s+Math.cos(a)*12*s,y-20*s+Math.sin(a)*8*s+3*s)}
@@ -31,24 +31,30 @@ function scene(i,w,h){
   layer(e.edge[0],0);layer(e.edge[1],h*.022);layer(e.bands[0],h*.045);layer(e.bands[3],h*.24);
   if(LEGS[i].id==='flood'){cx.globalAlpha=.86;cx.fillStyle=e.liq[1];cx.beginPath();cx.moveTo(l-12,h);for(let x=l-12;x<=l+z+12;x+=3)cx.lineTo(x,h*.87+Math.sin(x/7)*2);cx.lineTo(l+z+12,h);cx.fill();cx.globalAlpha=1}
   cx.restore();return top}
-/* المرسوم كله بمقياس 760×190، ثم يصغّر إلى عرض النافذة */
-function drawRoad(at){
-  const to=$('rm'),w=760,h=190,k=Math.min(2,devicePixelRatio||1)*Math.max(.6,Math.min(1,(to.clientWidth||w)/w)),was=[cx,S.f,S.wind],z=w/LEGS.length,X=i=>w-(i+.5)*z;
-  to.width=w*k;to.height=h*k;cx=to.getContext('2d');cx.scale(k,k);cx.lineCap='round';S.f=20;S.wind=0;let top;
+/* لكل محطة 190×190، ويظهر منها v بعرض النافذة. left: موضع الكاميرا إن لم تتبع القافلة */
+function drawRoad(at,left){
+  const to=$('rm'),is=c=>document.documentElement.classList.contains(c),v=is('slim')?460:is('land')?690:760,h=190,z=190,w=LEGS.length*z,k=Math.min(2,devicePixelRatio||1)*Math.max(.6,Math.min(1,(to.clientWidth||v)/v)),was=[cx,S.f,S.wind],X=i=>w-(i+.5)*z;
+  to.style.aspectRatio=v/h;to.width=v*k;to.height=h*k;cx=to.getContext('2d');cx.scale(k,k);const lens=clamp(left??(trip.stage==='won'?0:X(at)-v*.6),0,w-v);cx.translate(-lens,0);cx.lineCap='round';S.f=20;S.wind=0;let top;
   LEGS.forEach((_,i)=>top=scene(i,w,h));const done=trip.stage==='won'?LEGS.length:trip.leg,step=trip.stage==='prize'?1:0;
   const actor=(f,s,c,x,y=top(x))=>{cx.save();cx.translate(x,y+2-10*s);cx.scale(s,s);f({x:0,y:0,vx:0,ground:true,mv:-99,hp:1,...c});cx.restore()};
-  if(trip.stage!=='won')actor(lizard,.5,{id:9,t:1,giant:1,face:1},X(3)-62);
+  /* من ينتظر في كل محطة لم تُعبر */
+  LEGS.forEach((L,i)=>{if(i<done+step)return;const x=X(i);
+    if(L.id==='boss')actor(lizard,.5,{id:9,t:1,face:1},x-50);else if(L.id==='queen')actor(scorpion,.6,{id:9,t:1,face:1},x-62);
+    else if(L.wells)for(const d of[-66,-18])actor(well,.62,{},x+d,top(x+d));else if(L.tents)for(const d of[-70,-26])actor(tent,.72,{id:d,t:1},x+d)});
   /* ما لم تصله القافلة معتم */
   for(let i=0;i<LEGS.length;i++)if(i>done){const l=w-(i+1)*z;poly('#270a19a8',i===LEGS.length-1?0:l+9,0,l+z+9,0,l+z-9,h,i===LEGS.length-1?0:l-9,h)}
   for(let i=1;i<LEGS.length;i++)line('#270a19',4,w-i*z+9,-2,w-i*z-9,h+2);
   for(let x=w-14;x>14;x-=13){const i=(w-x)/z-.5,past=i<=at+.02;oval(x,h*.8+Math.sin(x/47)*4,past?3.4:2.6,past?2.4:1.9,0,past?'#fff1da':'#fff1da80')}
   LEGS.forEach((_,i)=>{const x=X(i),y=h*.8+Math.sin(x/47)*4,ok=i<done+step;oval(x,y,12,9,0,'#270a19');oval(x,y,9.6,6.8,0,ok?'#ffd147':i===trip.leg?'#fff1da':'#8b4a66');if(ok){line('#270a19',2.4,x-4,y,x-1,y+3);line('#270a19',2.4,x-1,y+3,x+4.4,y-3)}});
-  const x=trip.stage==='won'?92:X(at)+44,alive=trip.team.filter(m=>m.hp>0);
+  const x=trip.stage==='won'?92:X(at)+48,alive=trip.team.filter(m=>m.hp>0);
   if(trip.stage!=='lost'){actor(camel,.8,{id:7,t:0,npc:1,face:-1},x+22);alive.forEach((m,i)=>actor(jerboa,.74,{id:m.slot*2,t:0,kin:m.kin,hp:m.hp,gold:record.done>0,face:-1},x-10-i*20))}
   [cx,S.f,S.wind]=was}
 let roadRun=0;
+/* أول الرحلة تمرّ الكاميرا على الطريق كله من عرين الضبّ إلى القافلة */
 function moveRoad(from){
-  const to=trip.leg,id=++roadRun,t0=performance.now();if(calmMotion||from===undefined||from===to)return drawRoad(to);
+  const to=trip.leg,id=++roadRun,t0=performance.now(),tour=trip.fresh&&trip.stage==='road'&&!calmMotion;trip.fresh=0;
+  if(tour){const go=t=>{if(id!==roadRun||!$('trek').open)return;const k=clamp((t-t0-700)/2600,0,1);drawRoad(to,k<1?LEGS.length*190*k*k*(3-2*k):undefined);if(k<1)requestAnimationFrame(go)};return go(t0)}
+  if(calmMotion||from===undefined||from===to)return drawRoad(to);
   const go=t=>{if(id!==roadRun||!$('trek').open)return;const k=clamp((t-t0-250)/1100,0,1);drawRoad(from+(to-from)*k*k*(3-2*k));if(k<1)requestAnimationFrame(go)};go(t0)}
 
 /* ---------- المكافآت ---------- */
@@ -62,17 +68,17 @@ function giftCard(o,i){
   else b.onclick=()=>{const was=trip.leg;take(o);SFX.pickup?.();road(was)};return b}
 function crewRow(){return trip.team.map(m=>{
   const c=node('canvas','');c.setAttribute('aria-hidden','true');pose(c,[{id:m.slot*2,t:0,kin:m.kin,gold:record.done>0,out:!m.hp}],.8);
-  const bar=node('i','');bar.style.setProperty('--v',m.hp/m.max*100+'%');const li=node('li',m.hp?'':'out',c,node('bdi','',mate(m)),node('small','',m.hp?`${kindOf(m).n}، ${m.hp} من ${m.max}`:'سقط'+(trip.leg<OASIS&&trip.stage!=='lost'?'، يعود عند الواحة':'')),bar);
+  const bar=node('i','');bar.style.setProperty('--v',m.hp/m.max*100+'%');const li=node('li',m.hp?'':'out',c,node('bdi','',mate(m)),node('small','',m.hp?`${kindOf(m).n}، ${m.hp} من ${m.max}`:'سقط'+(trip.stage!=='lost'&&OASES.some(o=>o>trip.leg)?'، يعود عند الواحة':'')),bar);
   if(m.up&&m.hp)li.append(node('em','','قدرة أقوى'));return li})}
 
 /* ---------- الشاشة ---------- */
 /* from: المحطة التي غادرتها القافلة الآن، فيُرى سيرها */
 function road(from){
   for(const k in keys)keys[k]=0;S.charging=false;if($('help').open)$('help').close();
-  const st=trip.stage,L=LEGS[trip.leg],n=trip.leg,back=trip.back.map(s=>mate({slot:s})),oasis=st==='road'&&n===OASIS;
+  const st=trip.stage,L=LEGS[trip.leg],n=trip.leg,back=trip.back.map(s=>mate({slot:s})),oasis=st==='road'&&OASES.includes(n);
   $('rh').textContent=st==='prize'?`عبرتَ المحطة ${ORD[n]}`:st==='lost'?`توقفت الرحلة عند ${L.n}`:st==='won'?'وصلت القافلة!':`المحطة ${ORD[n]}: ${L.n}`;
-  $('rp').textContent=st==='prize'?'اختر مكافأة واحدة قبل أن تكمل الطريق.':st==='lost'?'اختر سلاحًا واحدًا يبقى معك في رحلتك القادمة.':st==='won'?`هُزم الضبّ وفُتح الطريق.${record.done===1?' يلبس فريقك الوشاح الذهبي في كل رحلة من الآن.':''} اختر سلاحًا يبقى معك في رحلتك القادمة.`
-    :(oasis?'استراحت القافلة في الواحة. ':'')+(back.length?`عاد ${back.join(' و')}. `:'')+L.tip;
+  $('rp').textContent=st==='prize'?'اختر مكافأة واحدة قبل أن تكمل الطريق.':st==='lost'?({camel:'سقط الجمل. ',wells:'سبقك المغيرون إلى الماء. ',all:'سقط فريقك كله. '}[trip.why]||'')+'اختر سلاحًا واحدًا يبقى معك في رحلتك القادمة.':st==='won'?`هُزم الضبّ وفُتح الطريق.${record.done===1?' يلبس فريقك الوشاح الذهبي في كل رحلة من الآن.':''} اختر سلاحًا يبقى معك في رحلتك القادمة.`
+    :(oasis?'استراحت القافلة في الواحة وتزوّدت بالسلاح. ':'')+(back.length?`عاد ${back.join(' و')}. `:'')+L.tip;
   $('rl').replaceChildren(...LEGS.map((l,i)=>{const li=node('li',i<n||st==='won'||i===n&&st==='prize'?'past':i===n?'now':'',node('b','',l.n),node('small','',l.goal));if(i===n&&st!=='won')li.setAttribute('aria-current','step');return li}));
   $('rm').setAttribute('aria-label',`خريطة الرحلة: ${LEGS.map((l,i)=>`${l.n} في ${ENVS[trip.envs[i]].n}`).join('، ')}`);
   $('rc').hidden=st==='road';$('rc').replaceChildren(...trip.offer.map(giftCard));
@@ -90,5 +96,5 @@ $('rgo').onclick=()=>{wake();if(trip.stage!=='road'){newTrip();if(S.phase==='ove
 $('rnew').onclick=()=>{if(!sure){sure=true;return $('rnew').textContent='تنتهي هذه الرحلة. متأكد؟'}newTrip();if(S.phase==='over')toMenu();road()};
 $('rx').onclick=()=>$('trek').close();
 /* من أغلق الشاشة بعد محطة يعود إلى القائمة، والرحلة محفوظة */
-$('trek').addEventListener('close',()=>{roadRun++;if(S.phase==='over')toMenu();else menuState()});
+$('trek').addEventListener('close',()=>{if($('trek').open)return;roadRun++;if(S.phase==='over')toMenu();else menuState()});
 addEventListener('resize',()=>{if($('trek').open)drawRoad(trip.leg)});
