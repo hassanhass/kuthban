@@ -2,7 +2,7 @@
    تغييرات الأرض قائمة مرقّمة: كل طرف يعلن كم وصله منها، فيُعاد إرسال الناقص تلقائيًا. */
 const PH=['menu','ready','aim','retreat','settle','over'],PK=['water','sack','mine','hour'];
 /* رقم النسخة يتغير كلما تغيرت الأسلحة أو شكل الرسالة، فلا يلتقي جهازان بنسختين مختلفتين */
-const NETV=5,FLAGS=[['dead',1],['ground',2],['ice',4],['sh',8],['knock',16],['root',64],['diz',128],['hex',256],['th',512],['wing',1024],['chute',2048],['wet',4096]];
+const NETV=6,FLAGS=[['dead',1],['ground',2],['ice',4],['sh',8],['knock',16],['root',64],['diz',128],['hex',256],['th',512],['wing',1024],['chute',2048],['wet',4096]];
 const few=n=>n>50?'z':Math.min(34,n|0).toString(36),many=s=>s==='z'?99:parseInt(s,36)||0;
 const num=(v,a,b,d=0)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 const netSay=s=>{$('netmsg').textContent=s};
@@ -64,7 +64,7 @@ function logIn(v){const L=blank();if(!Array.isArray(v))return L;const list=(a,m)
 function netShot(){
   const i=Math.round;return{p:PH.indexOf(S.phase),t:S.t|0,ti:S.time|0,ac:S.act,cu:S.cur,tn:S.turn,w:S.wind,l:i(S.wl),ar:ARM[S.arm].k,cg:S.charging?1:0,pw:i((S.p||0)*100),lg:logOut(S.log),la:S.last.map(v=>+v.toFixed(2)),ix:S.idx,
    am:S.ammo.map(m=>ARMS.map(a=>few(m[a.id])).join('')),
-   ch:S.chars.map(c=>[i(c.x*10)/10,Math.floor(c.y*10)/10,c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1),KINDS.findIndex(k=>k.id===c.kin)+1]),
+   ch:S.chars.map(c=>[i(c.x*10)/10,Math.floor(c.y*10)/10,c.face,i(c.el*100),c.hp,FLAGS.reduce((n,[k,b])=>c[k]?n|b:n,S.f-c.mv<5?32:0),c.t,(c.psn|0)+10*((c.pb??-1)+1)+100*((c.flu|0)+1),KINDS.findIndex(k=>k.id===c.kin)+1]),
    sh:S.shots.filter(q=>!(q.wait>0)).slice(0,34).map(q=>[ARM[q.id].k,i(q.x),i(q.y),i(q.vx*10),i(q.vy*10),q.age]),
    pk:S.picks.slice(0,12).map(p=>[i(p.x),i(p.y),Math.max(0,PK.indexOf(p.k)),p.on?1:0,p.due|0,(p.by??-1)+1])}}
 function netState(s){
@@ -73,7 +73,7 @@ function netState(s){
   if(Array.isArray(s.la))S.last=s.la.slice(0,2).map(v=>num(v,0,1));if(Array.isArray(s.ix))S.idx=s.ix.slice(0,2).map(v=>num(v,-1,7)|0);
   if(Array.isArray(s.am))S.ammo=s.am.slice(0,2).map(m=>Object.fromEntries(ARMS.map((a,i)=>[a.id,many(String(m)[i]||'0')])));
   if(Array.isArray(s.ch))s.ch.slice(0,S.chars.length).forEach((v,i)=>{const c=S.chars[i],f=v[5]|0,hp=num(v[4],0,999)|0;c.tx=num(v[0],-300,W+300);c.ty=num(v[1],-2000,H+400);c.face=v[2]<0?-1:1;c.el=num(v[3],-160,160)/100;
-    if(tn>=0&&hp<c.hp&&!(f&1&&c.ty>S.wl))ouch(c,c.hp-hp);else if(tn>=0&&hp>c.hp)gain(c,hp-c.hp);c.hp=hp;for(const[k,b]of FLAGS)if(k!=='dead')c[k]=f&b?1:0;c.walk=!!(f&32);{const n=num(v[7],0,99)|0;c.psn=n%10;c.pb=(n/10|0)-1}if(c.wing)c.dig=9;else if(c.dig)c.dig=0;
+    if(tn>=0&&hp<c.hp&&!(f&1&&c.ty>S.wl))ouch(c,c.hp-hp);else if(tn>=0&&hp>c.hp)gain(c,hp-c.hp);c.hp=hp;for(const[k,b]of FLAGS)if(k!=='dead')c[k]=f&b?1:0;c.walk=!!(f&32);{const n=num(v[7],0,999,100)|0;c.psn=n%10;c.pb=(n/10|0)%10-1;c.flu=(n/100|0)-1}if(c.wing)c.dig=9;else if(c.dig)c.dig=0;
     if(f&1&&!c.dead){c.dead=true;if(tn>=0){if(c.ty>S.wl){puff(c.tx,S.wl,26,E.liq[1],4.5);SFX.splash(E.shape==='cone',pan(c.tx));say('سقط '+c.n+' '+E.fall,1500)}else{c.y=c.ty;c.x=c.tx;gone(c)}}}
     if(tn<0){c.x=c.tx;c.y=c.ty}});
   const old=S.shots;S.shots=Array.isArray(s.sh)?s.sh.slice(0,40).map(v=>{const A=ALL[num(v[0],0,ALL.length-1)|0],vx=num(v[3],-400,400)/10,vy=num(v[4],-400,400)/10,q=make(A.id,num(v[1],-900,W+900),num(v[2],-3000,H+300),vx,vy);q.age=num(v[5],0,9999)|0;q.hit=[];q.ttl=200;if(q.age<(q.id==='photon'?6:45)&&!A.kid&&!/2$/.test(A.id)&&!old.some(o=>o.id===q.id&&(q.id!=='photon'||o.age<6)))SFX.launch(A.like||q.id);return q}):[];

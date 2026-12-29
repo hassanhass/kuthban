@@ -45,7 +45,7 @@ $('cancel').onclick=()=>netLeave();$('copy').onclick=async()=>{try{await navigat
 
 /* ---------- الأسلحة ---------- */
 const icon=a=>`<svg viewBox="0 0 32 32">${a.i}</svg>`;
-$('vault').innerHTML=`<header><p id="vt"></p><small id="vc"></small><button id="vx" aria-label="إغلاق"><svg viewBox="0 0 24 24" style="margin:auto" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>`+`<div class="armory">${SHOWN.map(a=>`<button class="arm" data-a="${a.id}">${icon(a)}<span>${a.n}</span><em></em></button>`).join('')}</div>`;
+$('vault').innerHTML=`<header><p id="vt"></p><small id="vc"></small><button id="vx" aria-label="إغلاق"><svg viewBox="0 0 24 24" style="margin:auto" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>`+`<div class="armory">${SHOWN.map(a=>`<button class="arm" data-a="${a.id}">${icon(a)}<span>${a.n}</span><em></em></button>`).join('')}</div>`;for(const e of document.querySelectorAll('#vault .arm'))e.classList.toggle('doom',!!ARM[e.dataset.a].doom);
 const slots=[...document.querySelectorAll('#vault .arm')],owned=()=>SHOWN.filter(a=>S.ammo[S.cur][a.id]>0);
 function vault(v=$('vault').hidden){if(v&&(!human()||S.phase!=='aim'||S.charging))return;$('vault').hidden=!v;if(v){for(const k in keys)keys[k]=0;$('vt').textContent=ARM[S.arm].tip;seen='';$('vault').scrollTop=0;slots.find(b=>b.dataset.a===S.arm)?.focus({preventScroll:true})}}
 for(const b of slots){b.onclick=()=>{if(pick(b.dataset.a)){vault(false);if(touch||wide)say(ARM[S.arm].tip,3400,true)}};b.onpointerenter=b.onfocus=()=>{const a=ARM[b.dataset.a];$('vt').textContent=a.n+': '+a.tip}}
@@ -62,31 +62,34 @@ function hud(){
   const A=ARM[S.arm],n=am[S.arm];$('cur').innerHTML=icon(A)+`<span>${A.n}</span><em>${n>50?'':+n}</em>`;$('open').disabled=$('cur').disabled=!live;$('cur').style.opacity=$('open').style.opacity=live?1:.5;
   $('hint').textContent=human()?A.tip+(touch?'':' '+HOW[A.use]):net?'دور الخصم':'دور الحاسوب';
   if(!live)$('vault').hidden=true;
-  if(!$('vault').hidden)for(const b of slots){const n=am[b.dataset.a];b.setAttribute('aria-pressed',b.dataset.a===S.arm);b.hidden=n<1;b.lastElementChild.textContent=n>50?'':n}
+  if(!$('vault').hidden)for(const b of slots){const n=am[b.dataset.a];b.setAttribute('aria-pressed',b.dataset.a===S.arm);const shut=!armed(ARM[b.dataset.a]);b.hidden=n<1;b.classList.toggle('shut',shut);b.lastElementChild.textContent=shut?'بعد '+(RULES.dawn-S.turn):n>50?'':n}
 }
 
-/* ---------- الحقيبة: 8 أسلحة تُختار قبل النزال ---------- */
+/* ---------- الحقيبة: 8 أسلحة تُختار قبل النزال، وخانة تاسعة لسلاح الدمار ---------- */
 let packed=false,whoseBag=0;
 $('kits').innerHTML=KITS.map((k,i)=>`<button data-k="${i}">${k.n}</button>`).join('');
-$('tabs').innerHTML=SHELF.map(g=>`<button data-g="${g}">${GROUPS[g]}<b></b></button>`).join('');
-$('stock').innerHTML=SHELF.map(g=>`<div class="armory" data-g="${g}">${RACK.filter(a=>a.g===g).map(a=>`<button class="arm" data-a="${a.id}">${icon(a)}<span>${a.n}</span><em>${a.ammo}</em>${a.big?'<i>ثقيل</i>':''}</button>`).join('')}</div>`).join('');
+/* سلاح الدمار أول ما يُعرض لأنه خانة وحده */
+const SHOW=[8,...SHELF.filter(g=>g!==8)];
+$('tabs').innerHTML=SHOW.map(g=>`<button data-g="${g}">${GROUPS[g]}<b></b></button>`).join('');
+$('stock').innerHTML=SHELF.map(g=>`<div class="armory" data-g="${g}">${RACK.filter(a=>a.g===g).map(a=>`<button class="arm" data-a="${a.id}">${icon(a)}<span>${a.n}</span><em>${a.ammo}</em>${a.big?'<i>ثقيل</i>':''}</button>`).join('')}</div>`).join('');for(const e of document.querySelectorAll('#stock .arm'))e.classList.toggle('doom',!!ARM[e.dataset.a].doom);
 /* يظهر نوع واحد في كل مرة، والرقم على النوع عدد ما اخترته منه */
-let shelf=SHELF[0];
+let shelf=SHOW[0];
 function shelve(g){shelf=g;for(const e of $('stock').children)e.hidden=+e.dataset.g!==g;for(const e of $('tabs').children){const me=+e.dataset.g===g;e.setAttribute('aria-pressed',me);if(me&&$('bag').open)e.scrollIntoView({block:'nearest',inline:'center'})}$('bag').scrollTop=0}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){SFX.select();shelve(+b.dataset.g)}};shelve(shelf);
 const racks=[...document.querySelectorAll('#stock .arm')],aboutArm=a=>`${a.n}: ${a.tip}`;
 const keepBags=()=>{packed=true;if(net)net.dirty=true;try{localStorage.setItem('kuthban.bags',JSON.stringify(bags))}catch{}};
 function bagState(note){
-  const b=bags[whoseBag],heavy=b.filter(id=>ARM[id].big).length,left=RULES.bag-b.length;
-  $('picked').innerHTML=Array.from({length:RULES.bag},(_,i)=>b[i]?`<button data-a="${b[i]}" aria-label="أزل ${ARM[b[i]].n}" title="${ARM[b[i]].n}">${icon(ARM[b[i]])}</button>`:'<span></span>').join('');
-  for(const e of racks)e.setAttribute('aria-pressed',b.includes(e.dataset.a));
-  for(const e of $('tabs').children)e.lastElementChild.textContent=b.filter(id=>ARM[id].g===+e.dataset.g).length||'';
+  const all=bags[whoseBag],b=plain(all),wild=all.find(id=>ARM[id].doom),heavy=b.filter(id=>ARM[id].big).length,left=RULES.bag-b.length,tile=id=>`<button data-a="${id}" aria-label="أزل ${ARM[id].n}" title="${ARM[id].n}"${ARM[id].doom?' class="doom"':''}>${icon(ARM[id])}</button>`;
+  $('picked').innerHTML=Array.from({length:RULES.bag},(_,i)=>b[i]?tile(b[i]):'<span></span>').join('')+(wild?tile(wild):'<span class="doom" title="خانة سلاح الدمار"></span>');
+  for(const e of racks)e.setAttribute('aria-pressed',all.includes(e.dataset.a));
+  for(const e of $('tabs').children)e.lastElementChild.textContent=all.filter(id=>ARM[id].g===+e.dataset.g).length||'';
   [...$('kits').children].forEach((e,i)=>e.setAttribute('aria-pressed',!!KITS[i].a&&KITS[i].a.length===b.length&&KITS[i].a.every(id=>b.includes(id))));
-  $('bt').textContent=note||(left?`بقيت ${left===1?'خانة واحدة':left===2?'خانتان':left+' خانات'}. ما تتركه فارغًا يُملأ عشوائيًا.`:`ثقيل ${heavy} من ${RULES.heavy}. المس سلاحًا في الأعلى لتزيله. ومعك دائمًا: ${FREE.map(a=>a.n).join(' و')}.`)}
+  $('bt').textContent=note||(left?`بقيت ${left===1?'خانة واحدة':left===2?'خانتان':left+' خانات'}. ما تتركه فارغًا يُملأ عشوائيًا.`:!wild?'اختر سلاح دمار شامل واحدًا للخانة الحمراء، أو اتركها فيُختار لك عشوائيًا.':`ثقيل ${heavy} من ${RULES.heavy}. المس سلاحًا في الأعلى لتزيله. ومعك دائمًا: ${FREE.map(a=>a.n).join(' و')}.`)}
 function swapArm(id){
   const b=bags[whoseBag],i=b.indexOf(id),A=ARM[id];if(i>=0){b.splice(i,1);keepBags();return bagState()}
+  if(A.doom&&!fits(b,id))b.splice(b.findIndex(k=>ARM[k].doom),1);
   if(fits(b,id)){b.push(id);SFX.select();keepBags();return bagState(aboutArm(A))}
-  SFX.no();bagState(b.length>=RULES.bag?`الحقيبة ممتلئة، أزل سلاحًا أولًا. ${aboutArm(A)}`:`الحد ${RULES.heavy} أسلحة ثقيلة، أزل واحدًا أولًا. ${aboutArm(A)}`)}
+  SFX.no();bagState(plain(b).length>=RULES.bag?`الحقيبة ممتلئة، أزل سلاحًا أولًا. ${aboutArm(A)}`:`الحد ${RULES.heavy} أسلحة ثقيلة، أزل واحدًا أولًا. ${aboutArm(A)}`)}
 /* teams: من يختار بالترتيب. done: ما يحدث بعد آخر حقيبة */
 function packing(teams,done){
   const[t,...rest]=teams;whoseBag=t;$('bh').textContent=opt.mode==='duo'?'حقيبة '+TEAMS[t].n:'حقيبتك';
@@ -96,7 +99,7 @@ function packing(teams,done){
 const firstPack=done=>packed?done():packing([0],done);
 $('picked').onclick=$('stock').onclick=e=>{const b=e.target.closest('button');if(b)swapArm(b.dataset.a)};
 $('stock').onpointerover=e=>{const b=e.pointerType==='mouse'&&e.target.closest('button');if(b)$('bt').textContent=aboutArm(ARM[b.dataset.a])};
-$('kits').onclick=e=>{const b=e.target.closest('button');if(!b)return;bags[whoseBag]=fill(KITS[b.dataset.k].a);SFX.select();keepBags();bagState()};
+$('kits').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KITS[b.dataset.k].a;bags[whoseBag]=fill(k&&[...k,...bags[whoseBag].filter(id=>ARM[id].doom)]);SFX.select();keepBags();bagState()};
 $('bagb').onclick=()=>{wake();packing([0])};$('bx').onclick=()=>$('bag').close();
 
 /* ---------- نافذة الاستراحة ---------- */

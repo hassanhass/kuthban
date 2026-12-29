@@ -3,9 +3,10 @@ const W=1700,H=850,TAU=Math.PI*2;
 /* قواعد التوازن. dmg: مضاعف كل ضرر. open: مضاعف الدور الأول وحده، حتى لا يستفيد من يبدأ. push: قوة دفع الانفجار. fall: السرعة التي تبدأ عندها إصابة السقوط.
    edge: نسبة ارتداد اليربوع عن حافتي الساحة (0 = يسقط خارجها).
    bed: عمق الصخر الذي لا يُحفر؛ يحمي من السقوط في الماء أول النزال ثم يغمره الماء.
+   dawn: الدور الذي تُفتح فيه أسلحة الدمار الشامل، حتى يلعب كل فريق دورين قبلها.
    rage: أقصى زيادة في ضرر الغضوب. care: ما يعالجه الطبيب لكل رفيق في دوره. dive: ما يخسره الغوّاص حين يعود إلى الساحة.
    rise: الدور الذي يبدأ بعده ارتفاع الماء حسب عدد اليرابيع، وstep: مقدار الارتفاع في كل مرة (n = كم مرة ارتفع). */
-const RULES={dmg:.8,open:.5,push:.65,fall:7.4,edge:.75,bed:690,rise:n=>1+n*2,step:n=>Math.min(20,8+n*2),bag:8,heavy:3,rage:.5,care:8,dive:40};
+const RULES={dmg:.8,open:.5,push:.65,fall:7.4,edge:.75,bed:690,rise:n=>1+n*2,step:n=>Math.min(20,8+n*2),bag:8,heavy:3,dawn:5,rage:.5,care:8,dive:40};
 /* أنواع اليرابيع. more: ما تضيفه التقوية في الرحلة. hp: الصحة، walk: خطوة المشي، jump: سرعتا القفز أفقيًا وعموديًا، push: نصيبه من دفع الانفجارات.
    أثر كل قدرة في مكانه: fury وdive وforesee في game.js، والعلاج في turn. لا يتكرر النوع في الفريق الواحد */
 const KINDS=[
@@ -23,7 +24,7 @@ const FOLK={camel:{id:'camel',folk:'الجمل',hp:170,walk:0,jump:[0,0],push:.3
 const crew=l=>[...(Array.isArray(l)?l:[]),...KINDS.map(k=>k.id)].reduce((b,id)=>b.length<4&&!b.includes(id)&&KINDS.some(k=>k.id===id)?[...b,id]:b,[]);
 const anyCrew=()=>crew(KINDS.map(k=>[Math.random(),k.id]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]));
 const P=(d,f)=>`<path d="${d}" fill="${f}"/>`,L=(d,s,w=3)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,O=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-const GROUPS=['رمي','ضربات كبرى','قتال وحركة','دعم وبناء','فضاء','مخلوقات','أشعة وأجهزة','حيل ولعنات'],SHELF=[0,5,4,1,6,2,7,3];
+const GROUPS=['رمي','ضربات كبرى','قتال وحركة','دعم وبناء','فضاء','مخلوقات','أشعة وأجهزة','حيل ولعنات','دمار شامل'],SHELF=[0,5,4,1,6,2,7,3,8];
 /* use: charge = قوة بالضغط المطوّل، now = فوري، tap = اختيار مكان على الساحة */
 const ARMS=[
  {id:'bolt',n:'قذيفة',g:0,ammo:99,use:'charge',wind:1,R:40,D:38,dir:1,tip:'تنحرف مع الرياح وتنفجر عند الاصطدام.',i:P('M5 27l5-1 13-13-4-4L6 22z','#1590a0')+P('M19 9l4 4 6-10z','#e2355b')+P('M4 28l5-7 2 2z','#ffb02e')},
@@ -151,16 +152,27 @@ const ARMS=[
  {id:'bridge',n:'جسر',g:3,ammo:2,use:'now',R:0,D:0,tip:'يمدّ أمامك طريقًا من التراب في اتجاه تصويبك، ولا ينهي دورك.',i:P('M1 13h30v5H1z','#c98a52')+P('M3 18h5v11H3zM24 18h5v11h-5z','#8a5232')+L('M8 29c0-12 16-12 16 0','#8a5232',3)+L('M6 13v5M12 13v5M18 13v5M24 13v5','#8a5232',1.5)},
  {id:'pillar',n:'عمود',g:3,ammo:2,use:'tap',R:0,D:0,tip:'يرتفع من الأرض في المكان الذي تختاره ويرفع من يقف عليه.',i:P('M9 9h14v21H9z','#c4583e')+P('M9 14h14v4H9zM9 23h14v4H9z','#de8252')+P('M7 6h18v4H7z','#ffe09e')+L('M16 4V0M13 2l3-2 3 2','#fff',1.8)},
  {id:'minefield',n:'حقل ألغام',g:3,ammo:1,use:'tap',R:46,D:36,tip:'أربعة ألغام تهبط حول المكان وتنتظر من يقترب.',i:[[8,12],[23,10],[11,25],[25,24]].map(([x,y])=>O(x,y,5.5,'#3a2a4a')+O(x,y,2,'#ff4a4a')+L(`M${x-7} ${y}h2M${x+5} ${y}h2M${x} ${y-7}v2`,'#5a4a6a',2)).join('')},
+ /* دمار شامل: واحد لكل فريق في خانة وحده (doom). سلوكها في doom.js */
+ {id:'nuke',n:'نووية',g:8,ammo:1,use:'tap',R:215,D:130,fx:17,doom:1,tip:'قنبلة بمظلة تمحو ربع الساحة، وغبارها يسمّم من نجا قريبًا منها.',i:P('M9 3h14l-4 6h-6z','#8f9a5a')+P('M12 8h8v4h-8z','#5a4030')+O(16,20,10.5,'#4f5a34')+O(14.5,18.5,7.5,'#6f7f45')+O(16,20,6.5,'#ffc62e')+P('M16 20l-3-5.4h6zM16 20l6.1.2-3 5.2zM16 20l-3.1 5.4-3-5.2z','#241015')+O(16,20,1.6,'#ffc62e')},
+ {id:'icbm',n:'صاروخ عابر',g:8,ammo:1,use:'tap',R:170,D:60,m:1.8,doom:1,tip:'يصعد إلى الفضاء، ثم يعود خمسة رؤوس تهوي حول المكان الذي تختاره.',i:P('M11 24l-6 6 1-9 5-6zM21 24l6 6-1-9-5-6z','#cf1f47')+P('M16 1c5 5 6 10 6 15v9H10v-9c0-5 1-10 6-15z','#e8e2ea')+P('M16 1c3 3 4.6 6 5.4 9H10.6c.8-3 2.4-6 5.4-9z','#cf1f47')+O(16,15,3,'#2a4f9a')+P('M12 25h8l-4 7z','#ffb02e')},
+ {id:'moon',n:'سقوط القمر',g:8,ammo:1,use:'tap',R:120,D:58,m:1.8,doom:1,tip:'يهوي القمر على المكان، ثم يتدحرج نحو خصومك ويسوّي ما أمامه وينفجر.',i:O(16,16,14,'#c9c4d6')+O(15,15,12,'#eceaf4')+O(11,10,3.6,'#aaa4bd')+O(21,12,2.4,'#aaa4bd')+O(20,21,4.2,'#aaa4bd')+O(10,20,2.6,'#aaa4bd')},
+ {id:'helios',n:'مرآة الشمس',g:8,ammo:1,use:'tap',R:0,D:56,doom:1,tip:'مرآة في السماء تشق الساحة كلها بشعاعها بدءًا من الجهة التي تلمسها. من تحت سقف سميك ينجو، وفريقك بنصف الأذى.',i:L('M16 10v20','#fff0a8',7)+L('M16 10v20','#ff9a3c',2)+P('M1 8c4-7 26-7 30 0-4 6-26 6-30 0z','#ffb02e')+P('M4 8c4-4 20-4 24 0-4 3-20 3-24 0z','#fff6d0')+L('M7 17l-3 6M25 17l3 6','#ffd147',2)},
+ {id:'deluge',n:'طوفان',g:8,ammo:1,use:'now',R:0,D:72,doom:1,tip:'موجتان من الجانبين والماء يرتفع إلى الأبد. من يقف عاليًا ينجو، وفريقك بنصف الأذى.',i:P('M1 27C0 12 8 3 15 8c-6 0-7 5-3 7-4 0-5 6-2 12z','#2a7fae')+P('M31 27C32 12 24 3 17 8c6 0 7 5 3 7 4 0 5 6 2 12z','#4fa8d4')+P('M0 25q8-5 16 0t16 0v7H0z','#1f5f8c')+L('M4 14c1-5 6-8 10-7M28 14c-1-5-6-8-10-7','#fff',2)},
+ {id:'skyfall',n:'ليلة النيازك',g:8,ammo:1,use:'now',R:0,D:36,doom:1,tip:'اثنان وثلاثون نيزكًا على الساحة كلها، لا تميّز صديقًا من خصم. احتمِ أولًا.',i:[[8,12],[20,8],[26,20],[13,26]].map(([x,y])=>P(`M${x+6} ${y-9}L${x+3} ${y+2}L${x-3} ${y-2}z`,'#ffb02e')+O(x,y,3.8,'#ff5a2e')+O(x-.8,y+.6,2.2,'#7a2f3a')).join('')},
+ {id:'iceage',n:'عصر جليدي',g:8,ammo:1,use:'now',R:0,D:12,doom:1,tip:'يجمّد خصومك كلهم فيضيع دورهم، ويمطر الساحة حبات جليد.',i:L('M16 2v28M4 9l24 14M28 9L4 23','#bfe9f8',3.4)+L('M12 5l4 4 4-4M12 27l4-4 4 4M4 14l5-2-1-5M28 18l-5 2 1 5M28 14l-5-2 1-5M4 18l5 2-1 5','#fff',2)},
+ {id:'levi',n:'أفعى الدهر',g:8,ammo:1,use:'now',R:0,D:46,doom:1,tip:'أفعى هائلة تخرج من الأعماق وتنقضّ على خصومك واحدًا بعد آخر، وتشق الأرض في طريقها.',i:L('M4 29c0-10 12-6 12-13S6 11 7 6','#5a2f24',8)+L('M4 29c0-10 12-6 12-13S6 11 7 6','#d98a4a',5.4)+P('M3 8c0-7 12-9 20-4l6 4-8 1 7 4c-9 4-24 3-25-5z','#c96a3a')+O(14,5.4,2,'#ffe07a')+P('M20 9l1 4 2-4zM24 9l1 3 1-3z','#fff')},
+ {id:'neutron',n:'نيوترون',g:8,ammo:1,use:'charge',bounce:.3,fuse:190,grav:.9,soft:1,pal:3,R:300,D:125,px:34,doom:1,tip:'موجة تعبر الجدران وتؤذي كل حيّ في نصف الساحة، ولا تخدش الأرض. ارمها بعيدًا.',i:`<g fill="none" stroke="#c9b4ff" stroke-width="2"><ellipse cx="16" cy="16" rx="14" ry="5.4"/><ellipse cx="16" cy="16" rx="14" ry="5.4" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.4" transform="rotate(120 16 16)"/></g>`+O(16,16,6,'#6a3fd0')+O(16,16,3.6,'#e8dcff')},
+ {id:'flu',n:'زكام الجمل',g:8,ammo:1,use:'charge',soft:1,R:100,D:40,px:28,m:2.4,doom:1,tip:'من يصيبه يعطس ثلاثة أدوار فيتألم ويُعدي كل من يقف بجانبه، ولو كان من فريقك.',i:P('M12 2h8v3h-1v7l8 13c1 3 0 5-3 5H8c-3 0-4-2-3-5l8-13V5h-1z','#dff6ff')+P('M9.5 19h13l4 7c.6 2 0 3-2 3H8c-2 0-3-1-2-3z','#9bd23c')+O(12,24,2,'#e8ffc0')+O(18,22,1.4,'#e8ffc0')+O(20,26,1.8,'#e8ffc0')},
 ];
 const KIDS=[{id:'seed',R:26,D:23,kid:1,px:11,i:O(16,16,12,'#ff5a7c')},{id:'grape',R:26,D:20,kid:1,px:15,kids:{id:'seed',n:3},i:O(16,16,13,'#a56be0')},{id:'thorn',R:13,D:13,kid:1,grav:.25,px:13,dir:1,i:P('M4 28L26 6l4-4-6 10z','#7fc46b')},{id:'drip',R:24,D:24,kid:1,drill:62,px:12,i:P('M16 2q14 18 0 28Q2 20 16 2z','#9bd23c')},{id:'flame',R:0,D:8,kid:1,i:''},{id:'vortex',R:68,D:78,i:''},{id:'rock',R:46,D:42,px:30,i:O(16,16,14,'#7a3a3a')+O(11,12,3,'#54242c')+O(20,20,4,'#54242c')},{id:'ice',R:25,D:21,px:13,i:O(16,16,13,'#a9e6f7')+O(12,12,4,'#ffffff')},{id:'singular',R:120,D:62,fx:9,pal:2,i:''},{id:'magma',R:27,D:18,kid:1,i:''},{id:'spark',R:16,D:15,kid:1,grav:.5,fx:12,i:''},{id:'orb',R:42,D:26,i:''},
  /* like: صورته صورة ذلك السلاح. ما بعده يتحرك وحده بعد أن ينزل (انظر arsenal.js) */
  {id:'ostrich2',like:'ostrich'},{id:'scorp2',like:'scorp'},{id:'snake2',like:'snake'},{id:'snow2',like:'snow'},{id:'turret2',like:'turret'},{id:'light2',like:'light'},{id:'saw2',like:'saw'},{id:'pulsar2',like:'pulsar'},{id:'gas2',like:'gas'},
- {id:'bee',D:7,kid:1},{id:'drop',kid:1},{id:'egg',R:36,D:34,kid:1,px:20,i:O(16,17,10,'#fff1da')+O(12,13,2.4,'#e0c8a0')+O(19,20,2,'#e0c8a0')},{id:'pellet',R:12,D:22,grav:0},{id:'camel',like:'caravan'},{id:'shock',like:'hammer'},{id:'ringrock',like:'saturn'},{id:'shell',like:'bolt',R:40,D:28,dir:1},
+ {id:'bee',D:7,kid:1},{id:'drop',kid:1},{id:'egg',R:36,D:34,kid:1,px:20,i:O(16,17,10,'#fff1da')+O(12,13,2.4,'#e0c8a0')+O(19,20,2,'#e0c8a0')},{id:'pellet',R:12,D:22,grav:0},{id:'camel',like:'caravan'},{id:'shock',like:'hammer'},{id:'ringrock',like:'saturn'},{id:'shell',like:'bolt',R:40,D:28,dir:1},{id:'torrent',like:'deluge'},{id:'head',R:84,D:74,kid:1,grav:0},{id:'star',R:52,D:36,kid:1,grav:.2},
  /* صخرة الضبّ في آخر الرحلة */
  {id:'boulder',n:'صخرة',use:'charge',R:62,D:50,px:38,ammo:99,tip:'',i:P('M4 18L9 6l10-3 9 8 1 11-9 7-11-1z','#8a6a4a')+P('M9 6l10-3 3 8-9 3z','#b08a62')+P('M13 14l9-3 6 10-9 7z','#745638')}];
 const ALL=[...ARMS,...KIDS],ARM=Object.fromEntries(ALL.map((a,k)=>(a.k=k,[a.id,a])));for(const a of KIDS)if(a.like)a.i=ARM[a.like].i;
 /* ---------- الحقيبة ---------- */
-/* FREE مع كل لاعب دائمًا. RACK بقية الترسانة، ويختار منها كل لاعب 8 على ألا يزيد الثقيل (big) عن 3 */
+/* FREE مع كل لاعب دائمًا. RACK بقية الترسانة، ويختار منها كل لاعب 8 على ألا يزيد الثقيل (big) عن 3، ومعها سلاح دمار شامل واحد (doom) */
 const FREE=ARMS.filter(a=>a.ammo>50),RACK=SHELF.flatMap(g=>ARMS.filter(a=>a.g===g&&a.ammo<=50)),SHOWN=[...FREE,...RACK];
 /* ما لا يستخدمه الحاسوب */
 const PUZZLES=['dune','burrow','spice','carpet','bridge','tent','pillar'];
@@ -174,7 +186,7 @@ const KITS=[
  {n:'ملعونة',a:['curse','ink','web','gas','thief','genie','dice','spice']},
  {n:'بنّاءة',a:['tent','bridge','pillar','obelisk','carpet','supply','pit','rally']},
  {n:'عشوائية',a:null}];
-const fits=(bag,id)=>!bag.includes(id)&&bag.length<RULES.bag&&!(ARM[id].big&&bag.filter(x=>ARM[x].big).length>=RULES.heavy);
+const plain=bag=>bag.filter(id=>!ARM[id].doom),fits=(bag,id)=>ARM[id].doom?plain(bag).length===bag.length:!bag.includes(id)&&plain(bag).length<RULES.bag&&!(ARM[id].big&&bag.filter(x=>ARM[x].big).length>=RULES.heavy);
 /* ينظّف حقيبة محفوظة أو قادمة من الخصم، ثم يكمل خاناتها الفارغة عشوائيًا */
 const sane=l=>(Array.isArray(l)?l:[]).reduce((b,id)=>RACK.some(a=>a.id===id)&&fits(b,id)?[...b,id]:b,[]);
 const fill=(l,from=RACK)=>{const b=sane(l),r=from.map(a=>[Math.random(),a.id]).sort((p,q)=>p[0]-q[0]);for(const[,id]of r)if(fits(b,id))b.push(id);return b};

@@ -24,7 +24,7 @@ const oneOf=l=>l[Math.random()*l.length|0];
 function skill(){return S.goal?.lv??opt.level}
 
 /* ---------- الرحلة ---------- */
-const GIFTS=RACK.filter(a=>!a.big&&!PUZZLES.includes(a.id)&&(a.D||['heal','shield'].includes(a.id))),HEAVY=RACK.filter(a=>a.big&&a.id!=='gravity');
+const GIFTS=RACK.filter(a=>!a.big&&!a.doom&&!PUZZLES.includes(a.id)&&(a.D||['heal','shield'].includes(a.id))),HEAVY=RACK.filter(a=>a.big&&a.id!=='gravity'),DOOMS=RACK.filter(a=>a.doom);
 const keepTrip=()=>{try{localStorage.setItem('kuthban.trip',JSON.stringify({trip,record}))}catch{}};
 function newTrip(){
   trip={v:2,lv:opt.level,leg:0,stage:'road',envs:LEGS.map(l=>oneOf(l.envs)),ammo:{triple:3,barrel:1,heal:1},offer:[],back:[],save:null,
@@ -57,7 +57,7 @@ function camp(){
   let spots;for(let q=0;q<8;q++){wipe();build(Math.random()*1e9|0,trip.envs[trip.leg]);spots=spotsFor(row.length).sort((a,b)=>a.x-b.x);if(spots.length===row.length&&(!L.wells||(S.picks=dug(L.wells,spots)).length===L.wells))break}
   S.goal={k:L.id,leg:trip.leg,lv:L.ai[lv],flood:L.flood,until:L.until?.[lv]||0,loose:ROAD.loose[lv],mad:0,...L.wells&&{took:[0,0],need:(S.picks.length>>1)+1},...L.gap&&{gap:L.gap[lv],next:0}};
   S.chars=spots.map((s,id)=>folkAt(id,row[id],s.x,s.y-R-2));
-  const none=loadout([]);S.ammo=[{...none,...trip.ammo},L.chief?{...none,bolt:99,jar:99,...LAIR[L.id]}:loadout(fill([],RACK.filter(a=>knows(a)&&(trip.leg>2||!a.big))).slice(0,L.arms))];
+  const none=loadout([]);S.ammo=[{...none,...trip.ammo},L.chief?{...none,bolt:99,jar:99,...LAIR[L.id]}:loadout(fill([],RACK.filter(a=>knows(a)&&!a.doom&&(trip.leg>2||!a.big))).slice(0,L.arms))];
   trip.stage='fight';trip.save=null}
 function folkAt(id,m,x,y){
   const k=kindOf(m),c=Object.assign(born(id,m.t,x,y,x<W/2?1:-1,m.kin),{hp:m.hp??m.max,max:m.max,up:m.up|0,slot:m.slot,npc:k.npc,gold:m.t===0&&record.done>0||undefined,bulk:k.bulk,giant:k.giant,sh:m.sh|0});
@@ -114,15 +114,15 @@ function landed(win){
   trip.ammo=Object.fromEntries(ARMS.filter(a=>a.ammo<=50&&S.ammo[0][a.id]>0).map(a=>[a.id,S.ammo[0][a.id]]));
   if(win)record.best=Math.max(record.best,trip.leg+1);if(win&&last)record.done++;
   trip.stage=win?last?'won':'prize':'lost';trip.offer=trip.stage==='prize'?gifts():relics();keepTrip()}
-/* ثلاث مكافآت مختلفة: سلاح، ثم تقوية قدرة، ثم زاد أو سلاح ثقيل */
+/* ثلاث مكافآت مختلفة: سلاح، ثم تقوية قدرة، ثم زاد أو سلاح ثقيل. وبعد المحطة الرابعة يكون السلاح سلاح دمار شامل */
 function gifts(){
-  const up=trip.team.filter(m=>m.hp>0&&!m.up),weak=trip.team.some(m=>m.hp<m.max*.7),a=oneOf(GIFTS.filter(a=>!trip.ammo[a.id])),b=oneOf(HEAVY),out=[{k:'arm',id:a.id,n:a.ammo+1}];
+  const up=trip.team.filter(m=>m.hp>0&&!m.up),weak=trip.team.some(m=>m.hp<m.max*.7),a=oneOf(GIFTS.filter(a=>!trip.ammo[a.id])),b=oneOf(HEAVY),out=[trip.leg===3?{k:'arm',id:oneOf(DOOMS).id,n:1}:{k:'arm',id:a.id,n:a.ammo+1}];
   out.push(up.length?{k:'up',slot:oneOf(up).slot}:{k:'more'});
   out.push(weak?{k:'food'}:Math.random()<.6?{k:'arm',id:b.id,n:1}:{k:'more'});
   if(out[1].k==='more'&&out[2].k==='more')out[2]={k:'arm',id:b.id,n:1};return out}
 /* سلاح واحد يبقى للرحلة القادمة: مما بقي معك أولًا */
 function relics(){
-  const mine=Object.keys(trip.ammo).filter(id=>id!=='triple'),l=[...new Set([...mine.sort(()=>Math.random()-.5),...GIFTS.map(a=>a.id).sort(()=>Math.random()-.5)])].slice(0,3);
+  const mine=Object.keys(trip.ammo).filter(id=>id!=='triple'&&!ARM[id].doom),l=[...new Set([...mine.sort(()=>Math.random()-.5),...GIFTS.map(a=>a.id).sort(()=>Math.random()-.5)])].slice(0,3);
   return l.map(id=>({k:'keep',id}))}
 function take(o){
   const live=trip.team.filter(m=>m.hp>0);trip.back=[];

@@ -168,7 +168,7 @@ Object.assign(NOW,{
  spice(c){S.hot=1;mark(c.x,c.y,6,0,0);say('سلاحك التالي أقوى بمقدار النصف',1700)},
  rally(c){alive(c.t).filter(o=>!o.npc).forEach((o,i)=>{const[f]=closest(o,alive(1-c.t));if(!f)return;let best=null,bd=1e9;for(const T of[26,38,52,68,86,106]){const vx=(f.x-o.x)/T,vy=(f.y-o.y+3)/T-GR*(T+1)/2,l=Math.hypot(vx,vy)||1,q=make('shell',o.x+vx/l*15,o.y-3+vy/l*15,vx,vy,o.id,o.t);if(l>17)continue;let r='';const p={...q};for(let k=0;k<200&&!r;k++)r=moveShot(p,true);const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<bd-8){bd=d;best=q}}if(best){best.wait=1+i*16;S.shots.push(best)}});SFX.launch('rally');retreat(160)},
  thorns(c){c.th=1;mark(c.x,c.y,6,5,4);retreat(60)},
- feast(c){for(const o of alive(c.t)){gain(o,20);o.psn=0}mark(c.x,c.y,6,6,1);retreat(60)},
+ feast(c){for(const o of alive(c.t)){gain(o,20);o.psn=0;if(o.flu>0)o.flu=-1}mark(c.x,c.y,6,6,1);retreat(60)},
  supply(c){for(let i=0;i<4;i++)S.picks.push({x:clamp(c.x+(i-1.5)*62+rnd(14,-14),20,W-20)|0,y:Math.max(above(c.x)+8,c.y-190-i*26)|0,k:Math.random()<.4?'water':'sack'});SFX.launch('supply');retreat(200)},
  ebb(c){S.wl=Math.min(760,S.wl+75);mark(c.x,S.wl,7);say('انحسر الماء',1500);retreat(70)},
  tent(c){const x=c.x,y=c.y;carve(x-46,y-30,7,15,x,y-60);carve(x,y-60,7,15,x+46,y-30);lift();retreat(110)},
@@ -190,6 +190,7 @@ const TAP={
 /* ---------- الإشارات: نوع 16 ---------- */
 function signal([x,y,s,,x2,y2]){
   const p=pan(x),ln=(c,r,l)=>S.parts.push({k:'line',x,y,x2,y2,vx:0,vy:0,l,m:l,r,c});
+  if(s===8){const A=ARMS[x2];if(A){S.flash={c:'#ff2f4a',l:14};say('إنذار! '+A.n,2400);SFX.siren()}return}if(s===9)return omen(x,y,x2);
   if(s===0){ln('#ff5a7c',4,26);spark(x2,y2,10,'#ffd98a',5);SFX.crack(p);shake(3)}
   else if(s===1){ln('#c98a52',4,34);spark(x2,y2,6,'#e8ebf2',4);SFX.hook(p)}
   else if(s===2){ln('#e2355b',7,40);S.parts.push(glow(x2,y2,60,'#ff5a7c',26),glow(x,y,60,'#ff5a7c',36));SFX.sip(p)}
@@ -237,6 +238,7 @@ const HOURS=p=>{const t=calmMotion?0:Math.sin(S.f/7)*.06;cx.save();cx.translate(
 /* ما على اليربوع من أثر، داخل إحداثياته */
 function marks(c){
   if(c.psn){cx.globalAlpha=.32;oval(0,-3,15,17,0,'#7fd03a');cx.globalAlpha=1;for(let i=0;i<3;i++){const t=(S.f/50+i/3)%1;oval(-10+i*10,-22-t*18,2.8*(1-t*.5),2.8*(1-t*.5),0,'#9bf06a')}}
+  ill(c);
   if(c.root){for(let i=0;i<4;i++){const a=i*Math.PI/4;line('#ffffffd0',1.3,-Math.cos(a)*22,-3-Math.sin(a)*22,Math.cos(a)*22,-3+Math.sin(a)*22)}cx.strokeStyle='#ffffffc0';cx.lineWidth=1.2;for(const r of[8,15,21]){cx.beginPath();for(let i=0;i<=8;i++)cx.lineTo(Math.cos(i*Math.PI/4)*r,-3+Math.sin(i*Math.PI/4)*r);cx.stroke()}}
   if(c.diz)for(let i=0;i<3;i++){const a=S.f/16+i*TAU/3;oval(5+Math.cos(a)*16,-36+Math.sin(a)*4,3.2,3.2,0,i?'#6a5be0':'#2a1c4a')}
   if(c.hex){const y=-50+Math.sin(S.f/20)*2;oval(0,y,9,5.5,0,'#fff');oval(0,y,4.6,4.6,0,'#1f6fc4');oval(0,y,2,2.6,0,'#0f1f4a')}

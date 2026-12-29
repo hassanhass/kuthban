@@ -156,7 +156,7 @@ dialog .alt{background:#270a19;color:var(--cream)}
 #kits{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 #kits button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;background:#ecd3bd;font-weight:600;font-size:14px;white-space:nowrap}#kits button[aria-pressed=true]{background:#270a19;color:var(--cream)}
 #bx{width:44px;height:44px;border-radius:10px;background:#270a19;color:var(--cream)}
-#picked{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}
+#picked{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:8px}
 #picked>*{height:50px;border-radius:10px;display:grid;place-items:center}#picked button{background:var(--deck)}#picked span{border:2px dashed #b98a7c}#picked svg{width:36px;height:36px}
 #bag #bt{margin:6px 0 0;font-size:14px;line-height:1.4;min-height:1.4em}
 #tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px 0 2px;padding:3px 0}#tabs::-webkit-scrollbar{display:none}
@@ -164,6 +164,7 @@ dialog .alt{background:#270a19;color:var(--cream)}
 #tabs b{display:inline-block;min-width:19px;margin-inline-start:6px;border-radius:9px;background:var(--sun);color:#270a19;font-size:13px;line-height:19px;text-align:center}#tabs b:empty{display:none}
 #stock{min-height:230px}
 #bag .arm{color:var(--cream)}#bag .arm[aria-pressed=true]{background:#8a2444;box-shadow:inset 0 0 0 3px var(--sun)}
+.arm.doom,#bag .arm.doom,#picked button.doom{background:linear-gradient(#b8123a,#5a0c1e)}#picked .doom{box-shadow:inset 0 0 0 2px var(--sun)}#picked span.doom{border-color:#cf1f47;box-shadow:none}#bag .arm.doom[aria-pressed=true]{background:linear-gradient(#ff3a5c,#8a1230)}.arm.doom[aria-pressed=true]{color:var(--cream);box-shadow:inset 0 0 0 3px var(--sun)}.arm.shut svg,.arm.shut span{opacity:.5}
 .arm i{position:absolute;top:4px;inset-inline-start:4px;font-style:normal;font-size:11px;line-height:17px;padding:0 5px;border-radius:9px;background:#cf1f47;color:#fff}
 dialog :focus-visible{outline-color:#1590a0}
 /* الرحلة */
@@ -214,7 +215,7 @@ dialog :focus-visible{outline-color:#1590a0}
 .land #tabs button{min-height:36px;padding:0 10px;font-size:14px}.land #tabs{margin:3px 0 0}.land #stock{min-height:0}
 .land #kits,.slim #kits{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;justify-content:start!important}
 .land #bag{width:calc(100vw - 24px);max-height:calc(100dvh - 12px);padding:0 14px 12px}.land #bag header{padding:8px 0 4px}.land #btop h2{font-size:24px}.land #btop{flex-wrap:nowrap}.land #btop h2{white-space:nowrap}.land #kits{gap:4px;justify-content:center}.land #kits button{padding:0 8px;font-size:13px}.land #bgo{padding-inline:16px;font-size:22px}.land #picked>*{height:42px}.land #picked svg{width:32px;height:32px}.land #bag #bt{font-size:13px;margin-top:4px}
-.slim #kits{order:9;flex-basis:100%}.slim #bag{padding-inline:12px}.slim #picked>*{height:40px}.slim #picked svg{width:28px;height:28px}.slim #btop h2{flex:1}.slim #bag .arm{font-size:13px}
+.slim #kits{order:9;flex-basis:100%}.slim #bag{padding-inline:12px}.slim #picked{gap:4px}.slim #picked>*{height:40px}.slim #picked svg{width:24px;height:24px}.slim #btop h2{flex:1}.slim #bag .arm{font-size:13px}
 .land #names{width:calc(var(--w) - 24px);max-height:calc(var(--h) - 12px);padding:0 16px 8px}.land #names header{padding:8px 0 6px;flex-wrap:nowrap}.land #names .alt,.land #names .go{min-height:42px;padding-inline:12px;font-size:14px}.land #names .go{font-size:22px;padding-inline:20px}.land .pair button{min-height:40px}.land #crew{grid-template-columns:minmax(0,1fr) 170px}.land #slots button{padding:3px}.land #breeds{gap:6px;margin:6px 0}.land #breeds button{padding:5px 8px}.land #breeds span{font-size:13px;line-height:1.3}
 .slim #names{padding:0 12px 12px}.slim #names header{padding-top:12px}.slim #names .row{flex:1 0 100%;gap:8px}.slim #names .alt{flex:1;padding:0 6px;font-size:14px;min-height:46px}.slim #names .go{min-height:46px;padding-inline:22px}.slim #crew{grid-template-columns:minmax(0,1fr)}.slim #slots{gap:5px}.slim #slots bdi{font-size:14px}.slim #breeds{grid-template-columns:minmax(0,1fr)}
 .turned dialog{inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}

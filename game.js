@@ -70,7 +70,7 @@ function cut(e,fx){
 }
 function shake(v){if(!dry)S.shake=calmMotion?0:Math.max(S.shake||0,v)}
 function fxAt([x,y,r,k=0,x2,y2]){
-  const p=pan(x);
+  const p=pan(x);if(k===17)return atom(x,y,r);
   if(k===1){puff(x,y,4,E.bands[0],2.5);SFX.dig();return}
   if(k===3){S.parts.push({k:'line',x,y,x2,y2,vx:0,vy:0,l:32,m:32,r:r*1.5,c:'#fff3b8'});SFX.beam();shake(6);return}
   if(k===4){puff(x,y+20,22,E.edge[1],3);SFX.build(p);return}
@@ -127,7 +127,7 @@ const rename=()=>S.chars.forEach(c=>{if(!kindOf(c).folk)c.n=called(c.t,c.slot??c
 const squad=[['hopper','stout','scope','medic'],['rage','diver','medic','stout']];let rivals=anyCrew();
 const kinAt=(t,i)=>(net?t===net.t?squad[0]:crew(net.kd):t===1&&vsBot()?rivals:squad[t])[i];
 const born=(id,t,x,y,face,kin=kinAt(t,id>>1))=>({id,t,n:called(t,id>>1),kin,hp:kindOf({kin}).hp,x,y,vx:0,vy:0,face,el:.6,ground:false,mv:-99});
-function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,goal:S.goal,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th,chute})=>({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y:chute?surf(x|0)-R-1:y,face,el,dead,ice,sh,psn,pb,root,diz,hex,th}))}))}
+function pack(){return JSON.parse(JSON.stringify({v:2,opt,seed:S.seed,env:S.env,carves:S.carves,wl:S.wl,turn:S.turn,cur:S.cur,idx:S.idx,last:S.last,wind:S.wind,log:S.log,goal:S.goal,act:S.act,ammo:S.ammo,picks:S.picks,cairns:S.cairns,chars:S.chars.map(({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y,face,el,dead,ice,sh,psn,pb,flu,root,diz,hex,th,chute})=>({id,t,n,kin,wet,max,up,slot,npc,bulk,giant,mad,gold,hp,x,y:chute?surf(x|0)-R-1:y,face,el,dead,ice,sh,psn,pb,flu,root,diz,hex,th}))}))}
 function store(){if(net)return;if(S.goal){if(trip){trip.save=S.phase==='over'?null:pack();keepTrip()}return}saved=S.phase==='over'?null:pack();try{saved?localStorage.setItem('kuthban.save',JSON.stringify(saved)):localStorage.removeItem('kuthban.save')}catch{}}
 function unpack(d){
   Object.assign(opt,d.opt);if(opt.mode==='net')opt.mode='cpu';Object.assign(S,{wl:760,shots:[],parts:[],charging:false,arm:'bolt',time:0,hold:false,hot:0,carves:[],goal:d.goal||null,log:d.log?.d?d.log:blank(d.turn)});build(d.seed,d.env|0);
@@ -149,6 +149,7 @@ function turn(note=''){
   for(let i=0;i<mine.length;i++){k=(k+1)%mine.length;const o=mine[k];if(o.dead)continue;if(o.ice){o.ice=0;note+=o.n+' متجمد. ';continue}c=o;break}
   S.idx[S.cur]=k;if(!c)return turn(note);
   if(c.kin==='medic')for(const o of alive(S.cur)){const n=Math.min(RULES.care*(c.up?2:1),maxHp(o)-o.hp);if(n>0){gain(o,n);if(o===c)SFX.heal()}}
+  note+=sneeze(S.cur);if(S.ammo[S.cur]&&!S.goal&&(S.turn===RULES.dawn||S.turn===RULES.dawn+1)&&ARMS.some(a=>a.doom&&S.ammo[S.cur][a.id]>0))note+='سلاح الدمار جاهز. ';
   if(c.kin==='queen')note+=burrow(c);
   S.act=c.id;S.wind=clamp(Math.round(rnd(1,-1)*E.wind*10)/10,-2,2);S.arm='bolt';
   const up=swell(S.turn);if(up){S.wl-=up;note+=E.rise+' ';SFX.rise()}
@@ -336,7 +337,9 @@ const MOVERS={
 function hatch(q,A){const k=A.kids,n0=S.shots.length;for(let i=0;i<k.n;i++){if(k.rad){const a=i/k.n*TAU+rnd(.2,-.2),v=k.rad*rnd(1,.65),s=make(k.id,q.x,q.y-6,Math.cos(a)*v,Math.sin(a)*v-1);s.ttl=rnd(260,150);S.shots.push(s)}else S.shots.push(make(k.id,q.x,q.y-4,(i-(k.n-1)/2)*7/k.n+rnd(.5,-.5),-rnd(5.6,3.4)))}for(const s of S.shots.slice(n0))s.tm=q.tm}
 
 /* ---------- استخدام السلاح ---------- */
-const use=A=>{S.used=A.id;if(A.ammo<99)S.ammo[S.cur][A.id]--};
+const use=A=>{S.used=A.id;if(A.ammo<99)S.ammo[S.cur][A.id]--;if(A.doom)alarm(A)};
+/* أسلحة الدمار مقفلة أول النزال. في الرحلة تُكسب مكافأة فلا قفل عليها */
+const armed=A=>!A.doom||!!S.goal||S.turn>=RULES.dawn;
 function retreat(t){S.phase='retreat';S.t=human()?t:50;S.room=t}
 const shove=(o,vx,vy)=>{const w=kindOf(o).push;o.vx=vx*w;o.vy=vy*w;o.ground=false;o.knock=true};
 const NOW={
@@ -394,7 +397,7 @@ function tapAt(x,y){
   else if(A.id==='thunder'){boom(x,y0,A,null,2);for(const[d,r]of[[42,28],[84,23],[122,18]])carve(x,y0+d,r,1)}
   else if(A.id==='geyser'){for(const o of alive())if(Math.abs(o.x-x)<50&&o.y>y0-90&&o.y<y0+70){shove(o,(o.x-x)*.05,-11*Math.sqrt(GR/.2));hurt(o,A.D)}carve(x,y0,A.R,5,x,S.wl+20)}
   if(A.g===4||MOVERS[A.id]||TAP[A.id])SFX.launch(A.id);retreat(170);return true}
-function pick(id){if(S.phase!=='aim'||!human()||S.charging||!(S.ammo[S.cur][id]>0))return false;S.arm=id;SFX.select();return true}
+function pick(id){if(S.phase!=='aim'||!human()||S.charging||!(S.ammo[S.cur][id]>0))return false;if(!armed(ARM[id])){SFX.no();say(`${ARM[id].n}: يُفتح بعد أن يلعب كل فريق دورين`,2200);return false}S.arm=id;SFX.select();return true}
 
 /* ---------- خطوة واحدة (60 في الثانية) ---------- */
 const HUM={saucer:18,orbital:10,plasma:22,singular:12,tornado:20,tsunami:16,train:14,dragon:30,volcano:13,comet:9,nova:20,storm:46};
@@ -432,7 +435,7 @@ function physics(){
   for(const p of[...S.picks]){if(!solid(p.x,p.y+11))p.y+=p.y<0||!p.on?1.9:3;else p.on=1;if(p.y>S.wl)p.x=-1e4;
     if(p.k==='mine'){if(p.arm>0){p.arm--;continue}if(p.arm<0||alive().some(o=>Math.hypot(o.x-p.x,o.y-p.y)<36)){const x=p.x;p.x=-1e4;if(x>-999){p.k='x';deed=p.arm<0?p.src:{by:p.by??-1,arm:p.due?'minefield':'mine'};boom(x,p.y+6,p.due?ARM.minefield:ARM.mine);deed=null}}continue}
     if(p.k==='hour')continue;if(p.k==='well'){drink(p);continue}
-    const c=alive().find(o=>Math.hypot(o.x-p.x,o.y-p.y)<23);if(c){let s;if(p.k==='water'){c.hp+=25;s='+25'}else{const w=ARMS.filter(a=>a.ammo<99),g=w[rnd(w.length)|0];S.ammo[c.t][g.id]++;s='+ '+g.n}
+    const c=alive().find(o=>Math.hypot(o.x-p.x,o.y-p.y)<23);if(c){let s;if(p.k==='water'){c.hp+=25;s='+25'}else{const w=ARMS.filter(a=>a.ammo<99&&!(a.doom&&S.goal)),g=w[rnd(w.length)|0];S.ammo[c.t][g.id]++;s='+ '+g.n}
       S.parts.push({k:'txt',x:p.x,y:p.y-30,vx:0,vy:-.5,l:110,m:110,s,c:'#ffe58a'});p.x=-1e4;SFX.crate()}}
   S.picks=S.picks.filter(p=>p.x>-999);
   for(const c of S.cairns)if(!solid(c.x,c.y+1)&&c.y<H+50)c.y+=2.5;
@@ -581,6 +584,7 @@ function part(p){const k=1-p.l/p.m;cx.globalAlpha=clamp(p.l/p.m*1.6,0,1);
   else if(p.k==='shock'){const e=p.inw?1-k:1-(1-k)**3;cx.globalAlpha=(1-k)*.85;cx.strokeStyle=p.c;cx.lineWidth=(p.inw?5:Math.min(22,p.r*.09))*(1-k)+1.5;cx.beginPath();cx.arc(p.x,p.y,p.r*e+3,0,TAU);cx.stroke()}
   else if(p.k==='arc'){for(const[c,w]of[['#6a8bff',9],['#dff6ff',3]]){cx.strokeStyle=c;cx.lineWidth=w;cx.lineJoin='bevel';cx.beginPath();p.j.forEach((o,i)=>{const t=i/6,e=i%6?o:0;cx.lineTo(p.x+(p.x2-p.x)*t+e,p.y+(p.y2-p.y)*t-e)});cx.stroke()}}
   else if(p.k==='ring'){oval(p.x,p.y,p.r*(.55+k*.55),p.r*(.55+k*.55),0,k<.45?p.c||'#fff6d8':p.c2||'#ff8a3c');if(p.r>80&&k<.6)oval(p.x,p.y,p.r*.6*(1-k),p.r*.6*(1-k),0,'#fff')}
+  else if(p.k==='mush')mushroom(p,k);
   else if(p.k==='wave'){cx.strokeStyle='#fff3b8';cx.lineWidth=12*(1-k)+1;for(const s of[1,.7,.4]){cx.beginPath();cx.arc(p.x,p.y,p.r*k*s+6,0,TAU);cx.stroke()}}
   else if(p.k==='line'){line(p.c,p.r*2*(1-k),p.x,p.y,p.x2,p.y2);line('#fff',p.r*(1-k),p.x,p.y,p.x2,p.y2)}
   else if(p.k==='zap'){for(const[c,w]of[['#ffe07a',12],['#ffffff',5]]){cx.strokeStyle=c;cx.lineWidth=w;cx.lineJoin='bevel';cx.beginPath();p.j.forEach((o,i)=>cx.lineTo(p.x+(i===8?0:o),p.y-700+i*87.5));cx.stroke()}}
